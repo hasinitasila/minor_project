@@ -14,6 +14,7 @@ import ResidentDashboard from './pages/dashboards/ResidentDashboard';
 import InviteVisitorPage from './pages/resident/InviteVisitorPage';
 import MyPassesPage from './pages/resident/MyPassesPage';
 import GuardDashboard from './pages/dashboards/GuardDashboard';
+import InsideNowPage from './pages/guard/InsideNowPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
@@ -142,10 +143,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['guard']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="Visitors Inside Now"
-                      description="Real-time roster of visitors currently on premises awaiting departure checkout."
-                    />
+                    <InsideNowPage />
                   </AppShell>
                 </ProtectedRoute>
               }

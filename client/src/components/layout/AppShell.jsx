@@ -33,7 +33,7 @@ const roleNavConfigs = {
   ],
   guard: [
     { label: 'Gate', path: '/guard', icon: ShieldCheck },
-    { label: 'Inside Now', path: '/guard/inside', icon: LogIn, badge: 'Soon' },
+    { label: 'Inside Now', path: '/guard/inside', icon: LogIn },
     { label: 'Walk-in', path: '/guard/walk-in', icon: UserPlus, badge: 'Soon' },
     { label: 'Today Visits', path: '/guard/today', icon: Clock, badge: 'Soon' },
   ],

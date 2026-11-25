@@ -1,167 +1,355 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
 import { useToast } from '../../components/ui/Toast';
 import { api } from '../../lib/api';
+import { QrScannerModal } from '../../components/guard/QrScannerModal';
 import {
   ShieldCheck,
-  QrCode,
-  UserPlus,
-  Clock,
+  Camera,
   CheckCircle2,
   XCircle,
+  Clock,
+  User,
+  Home,
+  AlertCircle,
   LogIn,
+  RotateCcw,
+  Sparkles,
+  Phone,
 } from 'lucide-react';
 
 export const GuardDashboard = () => {
   const { user } = useAuth();
   const toast = useToast();
-  const [pingResult, setPingResult] = useState(null);
-  const [isPinging, setIsPinging] = useState(false);
 
-  const testRolePing = async (endpoint, label) => {
-    setIsPinging(true);
-    setPingResult(null);
+  const [code, setCode] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isAllowingEntry, setIsAllowingEntry] = useState(false);
+  const [verifyResult, setVerifyResult] = useState(null); // { valid, reason, message, pass }
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
+
+  const inputRef = useRef(null);
+
+  // Auto-focus the input on mount
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  const formatIST = (dateString) => {
+    if (!dateString) return '';
+    return new Date(dateString).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
+  const handleVerify = async (codeToVerify) => {
+    const clean = (codeToVerify || code).trim();
+    if (clean.length !== 6 || !/^\d{6}$/.test(clean)) {
+      return;
+    }
+
+    setIsVerifying(true);
+    setVerifyResult(null);
+
     try {
-      const data = await api.get(endpoint);
-      setPingResult({ success: true, message: data.message, endpoint, label });
-      toast.success(`${label}: ${data.message}`);
+      const data = await api.post('/api/gate/verify', { code: clean });
+      setVerifyResult(data);
     } catch (err) {
-      setPingResult({
-        success: false,
-        message: err.message || 'Access blocked',
-        status: err.status || 403,
-        endpoint,
-        label,
+      setVerifyResult({
+        valid: false,
+        reason: 'error',
+        message: err.message || 'Verification request failed. Please check network.',
+        pass: null,
       });
-      toast.error(`${label}: ${err.message || 'Access blocked'}`);
     } finally {
-      setIsPinging(false);
+      setIsVerifying(false);
     }
   };
 
+  const handleInputChange = (e) => {
+    const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+    setCode(val);
+
+    // Auto-verify when 6 digits are entered
+    if (val.length === 6) {
+      handleVerify(val);
+    } else {
+      setVerifyResult(null);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && code.length === 6) {
+      handleVerify(code);
+    }
+  };
+
+  const handleScanSuccess = (scannedCode) => {
+    setIsScannerOpen(false);
+    setCode(scannedCode);
+    handleVerify(scannedCode);
+  };
+
+  const handleAllowEntry = async () => {
+    if (!verifyResult?.pass?.code) return;
+
+    setIsAllowingEntry(true);
+    try {
+      const res = await api.post('/api/gate/entry', { code: verifyResult.pass.code });
+      toast.success(
+        res.message || `Entry allowed for ${verifyResult.pass.visitor_name}!`,
+        'Visitor Checked In'
+      );
+      handleResetForm();
+    } catch (err) {
+      toast.error(err.message || 'Failed to record entry');
+      // If error (e.g. already used concurrently), re-verify to show updated status
+      handleVerify(verifyResult.pass.code);
+    } finally {
+      setIsAllowingEntry(false);
+    }
+  };
+
+  const handleResetForm = () => {
+    setCode('');
+    setVerifyResult(null);
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 bg-white rounded-xl border border-border shadow-card">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <Badge variant="teal">Security Desk</Badge>
-            <span className="text-xs text-slate-400">• Gate Entry & Exit Control</span>
+    <div className="space-y-6 max-w-xl mx-auto">
+      {/* Compact Welcome Line */}
+      <div className="flex items-center justify-between pb-2 border-b border-border/70">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-teal-900 flex items-center justify-center text-white">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
-          <h1 className="text-2xl font-bold text-teal-deep tracking-tight">
-            Welcome, {user?.name || 'Security Guard'}
-          </h1>
+          <div>
+            <span className="text-xs font-bold text-teal-deep tracking-tight">Main Gate Security</span>
+            <span className="text-[11px] text-slate-400 block -mt-0.5">
+              Duty: {user?.name || 'Guard'}
+            </span>
+          </div>
+        </div>
+        <Badge variant="approved" dot size="sm">
+          Gate Active
+        </Badge>
+      </div>
+
+      {/* Main Verification Card */}
+      <Card className="p-6 space-y-6">
+        <div className="text-center">
+          <h2 className="text-xl font-bold text-teal-deep tracking-tight">
+            Visitor Pass Verification
+          </h2>
           <p className="text-xs text-slate-500 mt-1">
-            Scan pre-approved visitor QR passes, request live resident approval for walk-ins, and log departures.
+            Type the 6-digit code or scan the visitor's digital QR pass.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="approved" dot>Gate Station Online</Badge>
-        </div>
-      </div>
 
-      {/* Role Verification & Access Control Testing Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Role-Based API Verification</CardTitle>
-          <CardDescription>
-            Test guard permissions and confirm strict administrative and resident endpoint restrictions.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
+        {/* Big Code Input */}
+        <div className="space-y-3">
+          <div className="relative">
+            <input
+              ref={inputRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={6}
+              value={code}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              placeholder="• • • • • •"
+              disabled={isVerifying || isAllowingEntry}
+              className={`
+                w-full text-center font-mono font-extrabold text-3xl sm:text-4xl tracking-[0.35em]
+                py-4 px-4 rounded-xl border-2 transition-all outline-none
+                ${verifyResult?.valid
+                  ? 'border-emerald-500 bg-emerald-50/30 text-teal-deep focus:ring-2 focus:ring-emerald-400'
+                  : verifyResult && !verifyResult.valid
+                  ? 'border-rose-400 bg-rose-50/30 text-teal-deep focus:ring-2 focus:ring-rose-400'
+                  : 'border-border bg-white text-teal-deep focus:border-teal-deep focus:ring-2 focus:ring-teal-deep/20'
+                }
+              `}
+            />
+
+            {code && (
+              <button
+                type="button"
+                onClick={handleResetForm}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-teal-deep rounded-lg hover:bg-slate-100"
+                title="Clear code"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Large Action Buttons for Mobile/Tablet Gate Guards */}
+          <div className="grid grid-cols-2 gap-3 pt-1">
+            <Button
+              variant="secondary"
+              size="lg"
+              leftIcon={<Camera className="w-5 h-5 text-accent" />}
+              onClick={() => setIsScannerOpen(true)}
+              className="py-3.5 text-sm font-semibold shadow-subtle min-h-[48px]"
+            >
+              Scan QR
+            </Button>
+
             <Button
               variant="primary"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/guard/ping', 'Guard Ping')}
+              size="lg"
+              disabled={code.length !== 6 || isVerifying}
+              isLoading={isVerifying}
+              onClick={() => handleVerify(code)}
+              className="py-3.5 text-sm font-semibold shadow-subtle min-h-[48px]"
             >
-              Test Guard Route (/api/guard/ping)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/admin/ping', 'Admin Route Block Test')}
-            >
-              Test Admin Route (/api/admin/ping)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/resident/ping', 'Resident Route Block Test')}
-            >
-              Test Resident Route (/api/resident/ping)
+              Verify Code
             </Button>
           </div>
+        </div>
 
-          {pingResult && (
-            <div
-              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                pingResult.success
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-rose-50 border-rose-200 text-rose-900'
-              }`}
-            >
-              {pingResult.success ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
-              ) : (
-                <XCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
-              )}
-              <div>
-                <span className="font-semibold">
-                  [{pingResult.label}] {pingResult.endpoint}
-                </span>
-                <p className="mt-0.5">
-                  {pingResult.success
-                    ? `Status 200 OK — ${pingResult.message}`
-                    : `Status ${pingResult.status || 403} Forbidden — ${pingResult.message}`}
-                </p>
+        {/* Verification Result Panel */}
+        {verifyResult && (
+          <div className="animate-in fade-in zoom-in-95 duration-200">
+            {verifyResult.valid ? (
+              /* VALID PASS: GREEN CARD */
+              <div className="bg-emerald-50/70 border-2 border-emerald-400 rounded-xl p-5 space-y-4 shadow-card">
+                <div className="flex items-center justify-between pb-3 border-b border-emerald-200">
+                  <div className="flex items-center gap-2 text-emerald-900">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <span className="font-bold text-sm">Pass Verified — Authorized</span>
+                  </div>
+                  <Badge variant="approved" size="sm">
+                    {verifyResult.pass.purpose || 'Visitor'}
+                  </Badge>
+                </div>
+
+                {/* Visitor & Destination Details */}
+                <div className="space-y-2.5 text-xs text-slate-700">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5 text-slate-400" /> Visitor Name
+                    </span>
+                    <span className="font-bold text-teal-deep text-sm">
+                      {verifyResult.pass.visitor_name}
+                    </span>
+                  </div>
+
+                  {verifyResult.pass.visitor_phone && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500 flex items-center gap-1.5">
+                        <Phone className="w-3.5 h-3.5 text-slate-400" /> Phone
+                      </span>
+                      <span className="font-mono text-slate-700">
+                        {verifyResult.pass.visitor_phone}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500 flex items-center gap-1.5">
+                      <Home className="w-3.5 h-3.5 text-slate-400" /> Destination Flat
+                    </span>
+                    <span className="font-bold text-teal-deep bg-white px-2 py-0.5 rounded border border-emerald-200">
+                      {verifyResult.pass.flat}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Resident Host</span>
+                    <span className="font-medium text-slate-800">
+                      {verifyResult.pass.resident_name}
+                    </span>
+                  </div>
+
+                  <div className="pt-2 border-t border-emerald-200/80 flex items-center justify-between text-[11px]">
+                    <span className="text-slate-500 flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-slate-400" /> Validity
+                    </span>
+                    <span className="font-medium text-emerald-900">
+                      {formatIST(verifyResult.pass.valid_from)} – {formatIST(verifyResult.pass.valid_to)} IST
+                    </span>
+                  </div>
+                </div>
+
+                {/* Big Allow Entry Button */}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  isLoading={isAllowingEntry}
+                  leftIcon={<LogIn className="w-5 h-5" />}
+                  onClick={handleAllowEntry}
+                  className="py-4 text-base font-bold bg-emerald-600 hover:bg-emerald-700 min-h-[52px] shadow-dropdown"
+                >
+                  Allow Entry
+                </Button>
               </div>
-            </div>
-          )}
-        </CardContent>
+            ) : (
+              /* INVALID PASS: RED CARD */
+              <div className="bg-rose-50/70 border-2 border-rose-300 rounded-xl p-5 space-y-4 shadow-card">
+                <div className="flex items-start gap-3">
+                  <div className="p-2 rounded-lg bg-rose-100 text-rose-700 shrink-0">
+                    <XCircle className="w-6 h-6 text-rose-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="text-sm font-bold text-rose-900">Entry Rejected</h4>
+                    <p className="text-xs text-rose-700 mt-1 font-medium leading-relaxed">
+                      {verifyResult.message || 'This pass is not valid for entry.'}
+                    </p>
+                  </div>
+                </div>
+
+                {verifyResult.pass && (
+                  <div className="p-3 bg-white/70 rounded-lg border border-rose-200 text-xs text-slate-600 space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Visitor:</span>
+                      <span className="font-semibold text-slate-800">{verifyResult.pass.visitor_name}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-400">Flat:</span>
+                      <span className="font-semibold text-slate-800">{verifyResult.pass.flat}</span>
+                    </div>
+                  </div>
+                )}
+
+                <Button
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  onClick={handleResetForm}
+                  leftIcon={<RotateCcw className="w-4 h-4" />}
+                  className="bg-white border-rose-300 text-rose-900 hover:bg-rose-100/50 min-h-[44px]"
+                >
+                  Try Another Code
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
-      {/* Quick Desk Action Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">QR Code Scanner</span>
-            <QrCode className="w-4 h-4 text-accent" />
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-bold text-teal-deep">Verify Pass</div>
-            <p className="text-xs text-slate-500 mt-1">Scan or enter 6-digit entry code</p>
-          </div>
-        </Card>
-
-        <Card className="p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Walk-in Visitor</span>
-            <UserPlus className="w-4 h-4 text-teal-deep" />
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-bold text-teal-deep">Log Walk-in</div>
-            <p className="text-xs text-slate-500 mt-1">Request approval from resident</p>
-          </div>
-        </Card>
-
-        <Card className="p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Current Inside</span>
-            <LogIn className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-bold text-teal-deep">2 Active</div>
-            <p className="text-xs text-slate-500 mt-1">Visitors on premises right now</p>
-          </div>
-        </Card>
-      </div>
+      {/* QR Camera Scanner Modal */}
+      <QrScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => {
+          setIsScannerOpen(false);
+          inputRef.current?.focus();
+        }}
+        onScanSuccess={handleScanSuccess}
+      />
     </div>
   );
 };

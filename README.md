@@ -136,3 +136,24 @@ All demo accounts use the password: `demo1234`
    - Filter passes by tabs: **Active**, **Used**, **Expired**, and **Cancelled** with real-time count badges.
    - Click any pass row to view its full QR pass modal.
    - Click **Cancel** on any active pass to verify cancellation and movement to the Cancelled tab.
+
+---
+
+## 🛡️ Testing Step 6 (Guard Gate Entry & Exit)
+1. Run both servers:
+   ```bash
+   npm run dev
+   ```
+2. Sign in as Guard (`guard1@demo.com` / `demo1234`).
+3. **Gate Screen (`/guard`)**:
+   - Focus is automatically in the large 6-digit code input.
+   - Type a 6-digit code (auto-verifies immediately on the 6th digit or on Enter).
+   - Alternatively, tap **Scan QR Pass** to open the camera scanner (`html5-qrcode`).
+   - **Valid Pass**: Displays a green confirmation card with visitor name, phone, purpose, flat block and number, resident name, and validity window. Tap **Allow entry** to log visitor into premises.
+   - **Invalid Pass**: Displays a clear red card explaining why the pass was rejected (not found, cancelled, already used, not yet valid, or expired).
+   - After allowing entry or tapping reset, the form clears and auto-focuses back to the code input.
+4. **Visitors Inside Now (`/guard/inside`)**:
+   - Live roster of visitors currently on premises, sorted oldest entry first.
+   - Live "time inside" counter (e.g. `24m inside` or `1h 15m inside`) updating every minute.
+   - Auto-refreshes every 30 seconds with a manual **Refresh** button.
+   - Tap **Mark exit** for any visitor: instantly records departure timestamp with zero confirmation prompts and updates the list.
