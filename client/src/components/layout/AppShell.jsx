@@ -1,30 +1,77 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import {
   ShieldCheck,
   Activity,
   Users,
   Home,
-  Bell,
   Building2,
-  Menu,
+  LogOut,
+  LayoutDashboard,
+  History,
+  QrCode,
+  KeyRound,
+  UserPlus,
+  LogIn,
+  Clock,
+  Shield,
 } from 'lucide-react';
 
-const navItems = [
-  { label: 'System Health', path: '/', icon: Activity },
-  { label: 'Visitors', path: '/visitors', icon: Users, badge: 'Soon' },
-  { label: 'Community', path: '/community', icon: Building2, badge: 'Soon' },
-  { label: 'My Flat', path: '/flat', icon: Home, badge: 'Soon' },
-];
+const roleNavConfigs = {
+  admin: [
+    { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
+    { label: 'Flats', path: '/admin/flats', icon: Building2 },
+    { label: 'People', path: '/admin/people', icon: Users },
+    { label: 'Visit History', path: '/admin/history', icon: History, badge: 'Soon' },
+  ],
+  resident: [
+    { label: 'Home', path: '/resident', icon: Home },
+    { label: 'Invite Visitor', path: '/resident/invite', icon: QrCode, badge: 'Soon' },
+    { label: 'My Passes', path: '/resident/passes', icon: KeyRound, badge: 'Soon' },
+    { label: 'Visit History', path: '/resident/history', icon: History, badge: 'Soon' },
+  ],
+  guard: [
+    { label: 'Gate', path: '/guard', icon: ShieldCheck },
+    { label: 'Inside Now', path: '/guard/inside', icon: LogIn, badge: 'Soon' },
+    { label: 'Walk-in', path: '/guard/walk-in', icon: UserPlus, badge: 'Soon' },
+    { label: 'Today Visits', path: '/guard/today', icon: Clock, badge: 'Soon' },
+  ],
+};
 
 export const AppShell = ({ children }) => {
+  const { user, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const navItems = user?.role && roleNavConfigs[user.role]
+    ? roleNavConfigs[user.role]
+    : [
+        { label: 'Overview', path: '/', icon: LayoutDashboard },
+      ];
+
+  const roleLabels = {
+    admin: 'Administrator',
+    resident: user?.block && user?.number ? `Resident (${user.block}-${user.number})` : 'Resident',
+    guard: 'Security Guard',
+  };
+
+  const roleInitials = {
+    admin: 'AD',
+    resident: user?.block && user?.number ? `${user.number}` : 'RE',
+    guard: 'GD',
+  };
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-canvas text-teal-deep">
       {/* Desktop Sidebar (Deep Teal #12292E) */}
       <aside className="hidden md:flex md:w-64 flex-col bg-teal-900 text-slate-100 p-5 shrink-0 select-none justify-between border-r border-teal-950/40">
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6">
           {/* Brand header */}
           <div className="flex items-center gap-3 px-2 pt-1">
             <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-white shadow-subtle">
@@ -43,7 +90,7 @@ export const AppShell = ({ children }) => {
           {/* Navigation Links */}
           <nav className="flex flex-col gap-1.5">
             <span className="px-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
-              Navigation
+              Menu
             </span>
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -73,37 +120,86 @@ export const AppShell = ({ children }) => {
                 </NavLink>
               );
             })}
+
+            {/* System Health link */}
+            <div className="pt-3 mt-2 border-t border-white/10">
+              <NavLink
+                to="/health"
+                className={`
+                  flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium
+                  transition-colors duration-150
+                  ${location.pathname === '/health'
+                    ? 'bg-white/10 text-white font-semibold'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  }
+                `}
+              >
+                <div className="flex items-center gap-3">
+                  <Activity className="w-4 h-4 text-emerald-400" />
+                  <span>System Health</span>
+                </div>
+              </NavLink>
+            </div>
           </nav>
         </div>
 
-        {/* Sidebar Footer */}
-        <div className="pt-4 border-t border-white/10 flex items-center gap-3 px-2">
-          <div className="w-8 h-8 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-accent text-xs font-semibold">
-            AD
+        {/* User Profile & Logout section in Sidebar */}
+        <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-accent text-xs font-bold shrink-0">
+                {user ? roleInitials[user.role] || 'US' : '??'}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-semibold text-white truncate">
+                  {user?.name || 'User'}
+                </span>
+                <span className="text-[11px] text-slate-400 truncate">
+                  {user ? roleLabels[user.role] : 'Guest'}
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium text-white truncate">
-              Admin Portal
-            </span>
-            <span className="text-[11px] text-slate-400 truncate">
-              v1.0.0 • Prototype
-            </span>
-          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs font-medium transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 text-rose-400" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden flex items-center justify-between px-4 py-3.5 bg-teal-900 text-white sticky top-0 z-30 shadow-sm">
+      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-teal-900 text-white sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-white">
             <ShieldCheck className="w-4 h-4" />
           </div>
-          <span className="font-bold text-sm tracking-tight">SmartSociety</span>
+          <div className="flex flex-col">
+            <span className="font-bold text-xs tracking-tight">SmartSociety</span>
+            <span className="text-[10px] text-slate-400">
+              {user?.name} ({user?.role})
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] bg-white/10 text-slate-200 px-2 py-0.5 rounded-md">
-            Phase 1
-          </span>
+          <NavLink
+            to="/health"
+            className="p-1.5 rounded-lg bg-white/10 text-emerald-400 hover:text-white"
+            title="System Health"
+          >
+            <Activity className="w-4 h-4" />
+          </NavLink>
+          <button
+            onClick={handleLogout}
+            className="p-1.5 rounded-lg bg-white/10 text-rose-400 hover:text-white"
+            title="Logout"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
       </header>
 
@@ -115,7 +211,7 @@ export const AppShell = ({ children }) => {
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-border px-2 py-1.5 flex items-center justify-around shadow-dropdown">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-border px-1 py-1.5 flex items-center justify-around shadow-dropdown">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -124,13 +220,13 @@ export const AppShell = ({ children }) => {
               key={item.path}
               to={item.path}
               className={`
-                flex flex-col items-center justify-center py-1 px-3 rounded-lg min-w-[56px]
-                transition-colors text-[11px]
+                flex flex-col items-center justify-center py-1 px-2 rounded-lg min-w-[50px]
+                transition-colors text-[10px]
                 ${isActive ? 'text-accent font-semibold' : 'text-slate-500 hover:text-teal-deep'}
               `}
             >
-              <Icon className="w-5 h-5 mb-0.5" />
-              <span>{item.label}</span>
+              <Icon className="w-4 h-4 mb-0.5" />
+              <span className="truncate max-w-[65px]">{item.label}</span>
             </NavLink>
           );
         })}

@@ -114,18 +114,26 @@ All demo accounts use the password: `demo1234`
 
 ---
 
-## 🧪 Testing Step 2
-1. Run `npm run db:migrate` and `npm run db:seed`.
-2. Confirm the row count output:
-   - `flats`: 6 rows
-   - `users`: 9 rows
-   - `passes`: 6 rows
-   - `visits`: 15 rows
-3. Run `npm run dev` and navigate to [http://localhost:5173](http://localhost:5173) or [http://localhost:5000/api/health](http://localhost:5000/api/health).
-4. Verify the **Database (Neon)** card reflects connected status with round-trip latency in milliseconds.
-   - Click **Refresh Status** to trigger a fresh `/api/health` call and a success Toast.
-   - Test UI primitives in the component playground:
-     - Click **Open Modal Dialog** to verify the backdrop and modal behavior.
-     - Click Toast trigger buttons to see notifications.
-     - Test Button spinners and input error toggles.
-   - Resize your browser window to mobile width (<768px) to confirm the responsive layout shifts from the desktop sidebar to the top header and mobile bottom navigation bar.
+## 🧪 Testing Step 4 (Admin Panel: Stats, Flats, and People Directory)
+1. Run both servers:
+   ```bash
+   npm run dev
+   ```
+2. Sign in as Admin (`admin@demo.com` / `demo1234`).
+3. **Live Stats Dashboard (`/admin`)**:
+   - Verify live statistics: Total Flats, Total Residents, Total Guards, Visitors Today (Asia/Kolkata timezone), and Currently Inside.
+   - Click **Refresh Stats** to verify dynamic fetching.
+4. **Flats Management (`/admin/flats`)**:
+   - View society flats with assigned resident counts.
+   - Click **Add Flat** to register a new flat (e.g. Block B - 201). Duplicate block + number combinations are automatically blocked.
+   - Click the pencil icon to edit flat details.
+   - Click the trash icon to test deleting a flat: flats with registered residents, passes, or visits are safely blocked with descriptive explanations.
+   - Test the live search filter.
+5. **People Directory (`/admin/people`)**:
+   - Switch between **Residents** and **Security Guards** tabs.
+   - Click **Add Resident**: Notice the **Assigned Flat** dropdown dynamically appears for residents and is hidden for guards.
+   - Try creating a user with an existing email (`admin@demo.com`) -> Friendly duplicate error toast is displayed.
+   - Toggle account status: Click **Deactivate** on a resident, then attempt to log in with that resident to verify immediate login denial.
+   - Note that admin accounts cannot be deactivated (disabled on UI and protected with 403 on API).
+   - Click **Reset Password** on any user to set a new password.
+   - Resize to mobile viewport (<768px) to verify clean responsive stacked card views.
