@@ -6,6 +6,10 @@ import {
   logEntry,
   getInsideVisits,
   logExit,
+  getGateFlats,
+  createWalkin,
+  logWalkinEntry,
+  getActiveWalkins,
 } from '../controllers/gate.controller.js';
 
 const router = Router();
@@ -31,5 +35,11 @@ router.post('/verify', verifyLimiter, verifyPass);
 router.post('/entry', logEntry);
 router.get('/inside', getInsideVisits);
 router.patch('/exit/:visitId', logExit);
+
+// Walk-in management
+router.get('/flats', getGateFlats);
+router.post('/walkin', createWalkin);
+router.post('/walkin/:id/entry', logWalkinEntry);
+router.get('/walkins/active', getActiveWalkins);
 
 export default router;

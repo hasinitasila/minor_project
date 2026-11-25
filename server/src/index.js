@@ -1,3 +1,4 @@
+import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -8,8 +9,11 @@ import authRoutes from './routes/auth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import passRoutes from './routes/pass.routes.js';
 import gateRoutes from './routes/gate.routes.js';
+import residentRoutes from './routes/resident.routes.js';
 import testRolesRoutes from './routes/testRoles.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { initSocket } from './socket.js';
+import { startExpirySweeper } from './services/expirySweeper.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,6 +39,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/passes', passRoutes);
 app.use('/api/gate', gateRoutes);
+app.use('/api/resident', residentRoutes);
 app.use('/api', testRolesRoutes);
 
 // Root route
@@ -48,8 +53,16 @@ app.get('/', (req, res) => {
 // Error handling middleware
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+// HTTP and Socket.io Server Setup
+const httpServer = http.createServer(app);
+const io = initSocket(httpServer);
+
+// Start 10s background expiry sweeper
+startExpirySweeper(io, 10000);
+
+httpServer.listen(PORT, () => {
   console.log(`[Server] Smart Society API running on http://localhost:${PORT}`);
 });
 
+export { app, httpServer, io };
 export default app;

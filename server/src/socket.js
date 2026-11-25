@@ -1,0 +1,90 @@
+import { Server } from 'socket.io';
+import jwt from 'jsonwebtoken';
+import { query } from './db/index.js';
+
+let io = null;
+
+export const initSocket = (httpServer) => {
+  const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+  io = new Server(httpServer, {
+    cors: {
+      origin: CLIENT_URL,
+      credentials: true,
+      methods: ['GET', 'POST'],
+    },
+    pingTimeout: 20000,
+    pingInterval: 10000,
+  });
+
+  // Authentication Middleware for all Socket connections
+  io.use(async (socket, next) => {
+    try {
+      let token = socket.handshake.auth?.token;
+      if (!token && socket.handshake.headers?.authorization) {
+        const parts = socket.handshake.headers.authorization.split(' ');
+        if (parts.length === 2 && /^bearer$/i.test(parts[0])) {
+          token = parts[1];
+        }
+      }
+
+      if (!token) {
+        return next(new Error('Authentication error: Token is required'));
+      }
+
+      let decoded;
+      try {
+        decoded = jwt.verify(token, process.env.JWT_SECRET);
+      } catch (err) {
+        return next(new Error('Authentication error: Invalid or expired token'));
+      }
+
+      // Check user in database
+      const userRes = await query(
+        `SELECT u.id, u.name, u.email, u.role, u.flat_id, u.is_active,
+                f.block, f.number AS flat_number
+         FROM users u
+         LEFT JOIN flats f ON u.flat_id = f.id
+         WHERE u.id = $1`,
+        [decoded.id]
+      );
+
+      const user = userRes.rows[0];
+      if (!user || !user.is_active) {
+        return next(new Error('Authentication error: User inactive or not found'));
+      }
+
+      socket.user = user;
+      next();
+    } catch (err) {
+      console.error('[Socket Auth] Handshake auth error:', err.message);
+      next(new Error('Authentication error: Server validation failed'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    const { user } = socket;
+
+    // Join specific rooms based on role
+    if (user.role === 'resident' && user.flat_id) {
+      const room = `flat:${user.flat_id}`;
+      socket.join(room);
+    } else if (user.role === 'guard') {
+      socket.join('guards');
+    }
+    // Admin does not join any room
+
+    socket.on('disconnect', (reason) => {
+      // Disconnected cleanly
+    });
+  });
+
+  return io;
+};
+
+export const getIO = () => {
+  if (!io) {
+    throw new Error('Socket.io has not been initialized yet.');
+  }
+  return io;
+};

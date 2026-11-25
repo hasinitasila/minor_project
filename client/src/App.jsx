@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastProvider } from './components/ui/Toast';
 import { AuthProvider } from './context/AuthContext';
+import { SocketProvider } from './context/SocketContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 
@@ -15,6 +16,7 @@ import InviteVisitorPage from './pages/resident/InviteVisitorPage';
 import MyPassesPage from './pages/resident/MyPassesPage';
 import GuardDashboard from './pages/dashboards/GuardDashboard';
 import InsideNowPage from './pages/guard/InsideNowPage';
+import WalkInPage from './pages/guard/WalkInPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
@@ -22,8 +24,9 @@ export function App() {
   return (
     <Router>
       <AuthProvider>
-        <ToastProvider>
-          <Routes>
+        <SocketProvider>
+          <ToastProvider>
+            <Routes>
             {/* Public Login Route */}
             <Route path="/login" element={<LoginPage />} />
 
@@ -153,10 +156,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['guard']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="Register Walk-in"
-                      description="Log unannounced visitors and send real-time approval requests to residents."
-                    />
+                    <WalkInPage />
                   </AppShell>
                 </ProtectedRoute>
               }
@@ -189,8 +189,9 @@ export function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ToastProvider>
-      </AuthProvider>
-    </Router>
+      </SocketProvider>
+    </AuthProvider>
+  </Router>
   );
 }
 

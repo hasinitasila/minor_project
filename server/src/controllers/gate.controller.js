@@ -1,4 +1,5 @@
 import { pool, query } from '../db/index.js';
+import { getIO } from '../socket.js';
 
 // Helper to format timestamps nicely in IST
 const formatISTTime = (isoString) => {
@@ -317,5 +318,220 @@ export const logExit = async (req, res) => {
   } catch (err) {
     console.error('[Gate Controller] logExit error:', err.message);
     res.status(500).json({ message: 'Failed to log visitor exit.' });
+  }
+};
+
+// GET /api/gate/flats (List flats for guard dropdown)
+export const getGateFlats = async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT id, block, number FROM flats ORDER BY block ASC, number ASC`
+    );
+    res.status(200).json({ flats: result.rows });
+  } catch (err) {
+    console.error('[Gate Controller] getGateFlats error:', err.message);
+    res.status(500).json({ message: 'Failed to fetch flats list.' });
+  }
+};
+
+// POST /api/gate/walkin (Register walk-in and emit real-time approval request)
+export const createWalkin = async (req, res) => {
+  const { visitor_name, visitor_phone, purpose, flat_id } = req.body;
+
+  // 1. Validation
+  if (!visitor_name || typeof visitor_name !== 'string' || !visitor_name.trim()) {
+    return res.status(400).json({ message: 'Visitor name is required.' });
+  }
+
+  const cleanName = visitor_name.trim();
+
+  let cleanPhone = null;
+  if (visitor_phone && typeof visitor_phone === 'string' && visitor_phone.trim()) {
+    const phone = visitor_phone.trim();
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      return res.status(400).json({
+        message: 'Invalid phone number. Must be a 10-digit Indian mobile number starting with 6-9.',
+      });
+    }
+    cleanPhone = phone;
+  }
+
+  const validPurposes = ['Guest', 'Family', 'Delivery', 'Cab', 'Service', 'Other'];
+  const cleanPurpose = purpose && validPurposes.includes(purpose) ? purpose : 'Guest';
+
+  if (!flat_id) {
+    return res.status(400).json({ message: 'Target flat is required.' });
+  }
+
+  try {
+    // 2. Verify flat exists
+    const flatRes = await query('SELECT id, block, number FROM flats WHERE id = $1', [flat_id]);
+    if (flatRes.rows.length === 0) {
+      return res.status(404).json({ message: 'Selected flat does not exist.' });
+    }
+    const targetFlat = flatRes.rows[0];
+
+    // 3. Create visit record
+    const insertRes = await query(
+      `INSERT INTO visits (
+         flat_id, visitor_name, visitor_phone, purpose, type, status, logged_by, created_at
+       ) VALUES ($1, $2, $3, $4, 'walk_in', 'pending', $5, CURRENT_TIMESTAMP)
+       RETURNING id, flat_id, pass_id, visitor_name, visitor_phone, purpose, type, status, logged_by, created_at`,
+      [targetFlat.id, cleanName, cleanPhone, cleanPurpose, req.user.id]
+    );
+
+    const visit = insertRes.rows[0];
+
+    const payload = {
+      id: visit.id,
+      visitor_name: visit.visitor_name,
+      visitor_phone: visit.visitor_phone,
+      purpose: visit.purpose,
+      type: visit.type,
+      status: visit.status,
+      created_at: visit.created_at,
+      flat: {
+        id: targetFlat.id,
+        block: targetFlat.block,
+        number: targetFlat.number,
+      },
+      seconds_remaining: 60,
+    };
+
+    // 4. Emit real-time notification to the resident room
+    try {
+      const io = getIO();
+      io.to(`flat:${targetFlat.id}`).emit('walkin:request', payload);
+    } catch (socketErr) {
+      console.error('[Gate Controller] Socket emit error on walkin request:', socketErr.message);
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `Walk-in request sent to ${targetFlat.block}-${targetFlat.number}.`,
+      visit: payload,
+    });
+  } catch (err) {
+    console.error('[Gate Controller] createWalkin error:', err.message);
+    res.status(500).json({ message: 'Failed to register walk-in visitor.' });
+  }
+};
+
+// POST /api/gate/walkin/:id/entry (Allow entry for approved walk-in)
+export const logWalkinEntry = async (req, res) => {
+  const { id } = req.params;
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // Lock visit row
+    const checkRes = await client.query(
+      `SELECT v.id, v.flat_id, v.visitor_name, v.visitor_phone, v.purpose,
+              v.type, v.status,
+              f.block, f.number AS flat_number
+       FROM visits v
+       JOIN flats f ON v.flat_id = f.id
+       WHERE v.id = $1
+       FOR UPDATE OF v`,
+      [id]
+    );
+
+    if (checkRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ message: 'Walk-in record not found.' });
+    }
+
+    const visit = checkRes.rows[0];
+
+    if (visit.type !== 'walk_in') {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ message: 'Record is not a walk-in visit.' });
+    }
+
+    if (visit.status !== 'approved') {
+      await client.query('ROLLBACK');
+      let msg = `Cannot allow entry: visitor request is ${visit.status}.`;
+      if (visit.status === 'pending') {
+        msg = 'Cannot allow entry: visitor is still pending resident approval.';
+      } else if (visit.status === 'denied') {
+        msg = 'Cannot allow entry: resident denied this request.';
+      } else if (visit.status === 'expired') {
+        msg = 'Cannot allow entry: approval request has expired.';
+      } else if (visit.status === 'inside') {
+        msg = 'Visitor is already marked inside.';
+      }
+      return res.status(400).json({ message: msg, status: visit.status });
+    }
+
+    // Update status to inside and entry_time
+    const updateRes = await client.query(
+      `UPDATE visits
+       SET status = 'inside', entry_time = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING id, flat_id, visitor_name, visitor_phone, purpose, type, status, entry_time, created_at`,
+      [id]
+    );
+
+    await client.query('COMMIT');
+
+    res.status(200).json({
+      success: true,
+      message: `Entry allowed for ${visit.visitor_name} to Flat ${visit.block}-${visit.flat_number}!`,
+      visit: {
+        ...updateRes.rows[0],
+        block: visit.block,
+        flat_number: visit.flat_number,
+      },
+    });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[Gate Controller] logWalkinEntry error:', err.message);
+    res.status(500).json({ message: 'Failed to record walk-in entry.' });
+  } finally {
+    client.release();
+  }
+};
+
+// GET /api/gate/walkins/active (Walk-in requests from last 15 min with status pending or approved)
+export const getActiveWalkins = async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT v.id, v.flat_id, v.visitor_name, v.visitor_phone, v.purpose,
+              v.type, v.status, v.logged_by, v.decided_by, v.created_at,
+              f.block, f.number AS flat_number,
+              u.name AS decided_by_name,
+              ROUND(EXTRACT(EPOCH FROM (v.created_at + INTERVAL '60 seconds' - NOW()))) AS seconds_remaining
+       FROM visits v
+       JOIN flats f ON v.flat_id = f.id
+       LEFT JOIN users u ON v.decided_by = u.id
+       WHERE v.type = 'walk_in'
+         AND v.status IN ('pending', 'approved', 'denied', 'expired')
+         AND v.created_at >= NOW() - INTERVAL '15 minutes'
+       ORDER BY v.created_at DESC`
+    );
+
+    const walkins = result.rows.map((row) => ({
+      id: row.id,
+      flat_id: row.flat_id,
+      visitor_name: row.visitor_name,
+      visitor_phone: row.visitor_phone,
+      purpose: row.purpose,
+      type: row.type,
+      status: row.status,
+      created_at: row.created_at,
+      flat: {
+        id: row.flat_id,
+        block: row.block,
+        number: row.flat_number,
+      },
+      decided_by_name: row.decided_by_name,
+      seconds_remaining: Math.max(0, Math.min(60, parseInt(row.seconds_remaining, 10) || 0)),
+    }));
+
+    res.status(200).json({ walkins });
+  } catch (err) {
+    console.error('[Gate Controller] getActiveWalkins error:', err.message);
+    res.status(500).json({ message: 'Failed to fetch active walk-in requests.' });
   }
 };

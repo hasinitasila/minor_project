@@ -65,3 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_visits_flat_id ON visits(flat_id);
 CREATE INDEX IF NOT EXISTS idx_visits_status ON visits(status);
 CREATE INDEX IF NOT EXISTS idx_visits_created_at ON visits(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_visits_pass_id ON visits(pass_id);
+
+-- Additive migration fixes for optional phone numbers
+ALTER TABLE passes ALTER COLUMN visitor_phone DROP NOT NULL;
+ALTER TABLE visits ALTER COLUMN visitor_phone DROP NOT NULL;

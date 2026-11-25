@@ -157,3 +157,43 @@ All demo accounts use the password: `demo1234`
    - Live "time inside" counter (e.g. `24m inside` or `1h 15m inside`) updating every minute.
    - Auto-refreshes every 30 seconds with a manual **Refresh** button.
    - Tap **Mark exit** for any visitor: instantly records departure timestamp with zero confirmation prompts and updates the list.
+
+---
+
+## ⚡ Testing Step 7 (Real-Time Walk-in Approval with Socket.io)
+1. Run both servers:
+   ```bash
+   npm run dev
+   ```
+2. Open two browser windows side by side:
+   - **Normal Window (Guard)**: Sign in as Guard (`guard1@demo.com` / `demo1234`). Navigate to **Walk-in** (`/guard/walk-in`).
+   - **Incognito Window (Resident)**: Sign in as Resident 1 (`resident1@demo.com` / `demo1234`, assigned to Block A - 101).
+3. **Verify Live Connection Indicator**:
+   - Both Guard and Resident screens show a green dot with "Live" in the header/sidebar navigation.
+4. **Test Walk-in Approval**:
+   - On the Guard window, fill the form:
+     - Visitor Name: `Kunal Sen`
+     - Phone: `9876543210` (or leave empty)
+     - Purpose: `Delivery`
+     - Flat: `Block A - 101`
+     - Click **Send Live Approval Request**.
+   - Guard card shows: *"Waiting for resident..."* with a live 60-second countdown.
+   - On the Resident window, an alert modal immediately pops up on whatever page they are on. Document title changes to *"🔔 Visitor at the gate"*.
+   - On the Resident window, tap **Approve**:
+     - The resident popup closes, and a success toast appears. Document title returns to normal.
+     - On the Guard window, the card instantly turns emerald green: *"Resident Approved! Approved by Aarav Sharma"*.
+   - On the Guard window, click **Allow entry**:
+     - A success toast confirms entry.
+     - Visit moves into **Inside Now** (`/guard/inside`).
+5. **Test Walk-in Denial**:
+   - Guard submits another walk-in for `Block A - 101` (Visitor: `Unknown Guy`).
+   - Resident sees the popup and taps **Deny**.
+   - Resident modal closes. Guard card turns red: *"Resident Denied Entry"*.
+6. **Test 60-Second Expiry**:
+   - Guard submits a walk-in for `Block A - 101`.
+   - Resident ignores the popup for 60 seconds.
+   - When the timer reaches 0, the popup automatically dismisses.
+   - Guard card turns amber: *"No Response (Expired)"* with a *"Try another request"* button.
+7. **Test Page Refreshes**:
+   - While a request is pending, refresh the Resident page: the modal re-appears via REST `/api/resident/walkins/pending`.
+   - Refresh the Guard page: the active request persists in the "Recent Walk-in Requests" table below.

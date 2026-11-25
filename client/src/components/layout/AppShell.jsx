@@ -1,6 +1,8 @@
 import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useSocket } from '../../context/SocketContext';
+import { ResidentWalkinModal } from '../resident/ResidentWalkinModal';
 import {
   ShieldCheck,
   Activity,
@@ -16,6 +18,7 @@ import {
   LogIn,
   Clock,
   Shield,
+  Radio,
 } from 'lucide-react';
 
 const roleNavConfigs = {
@@ -34,13 +37,14 @@ const roleNavConfigs = {
   guard: [
     { label: 'Gate', path: '/guard', icon: ShieldCheck },
     { label: 'Inside Now', path: '/guard/inside', icon: LogIn },
-    { label: 'Walk-in', path: '/guard/walk-in', icon: UserPlus, badge: 'Soon' },
+    { label: 'Walk-in', path: '/guard/walk-in', icon: UserPlus },
     { label: 'Today Visits', path: '/guard/today', icon: Clock, badge: 'Soon' },
   ],
 };
 
 export const AppShell = ({ children }) => {
   const { user, logout } = useAuth();
+  const { isConnected, isReconnecting } = useSocket();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -73,18 +77,39 @@ export const AppShell = ({ children }) => {
       <aside className="hidden md:flex md:w-64 flex-col bg-teal-900 text-slate-100 p-5 shrink-0 select-none justify-between border-r border-teal-950/40">
         <div className="flex flex-col gap-6">
           {/* Brand header */}
-          <div className="flex items-center gap-3 px-2 pt-1">
-            <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-white shadow-subtle">
-              <ShieldCheck className="w-5 h-5" />
+          <div className="flex items-center justify-between px-2 pt-1">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-white shadow-subtle">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-bold text-sm tracking-tight text-white leading-tight">
+                  SmartSociety
+                </span>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  Gate & Community
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col">
-              <span className="font-bold text-sm tracking-tight text-white leading-tight">
-                SmartSociety
-              </span>
-              <span className="text-[11px] text-slate-400 font-medium">
-                Gate & Community
-              </span>
-            </div>
+
+            {/* Live Socket Status for Resident and Guard */}
+            {(user?.role === 'resident' || user?.role === 'guard') && (
+              <div
+                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                  isConnected
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                }`}
+                title={isConnected ? 'Realtime Connected' : isReconnecting ? 'Reconnecting...' : 'Connecting...'}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  }`}
+                />
+                <span>{isConnected ? 'Live' : isReconnecting ? 'Reconnecting' : 'Syncing'}</span>
+              </div>
+            )}
           </div>
 
           {/* Navigation Links */}
@@ -186,6 +211,22 @@ export const AppShell = ({ children }) => {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {(user?.role === 'resident' || user?.role === 'guard') && (
+            <div
+              className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${
+                isConnected
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                }`}
+              />
+              <span>{isConnected ? 'Live' : 'Sync'}</span>
+            </div>
+          )}
           <NavLink
             to="/health"
             className="p-1.5 rounded-lg bg-white/10 text-emerald-400 hover:text-white"
@@ -202,6 +243,9 @@ export const AppShell = ({ children }) => {
           </button>
         </div>
       </header>
+
+      {/* Real-time resident walk-in approval popups */}
+      <ResidentWalkinModal />
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
