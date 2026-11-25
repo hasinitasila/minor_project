@@ -25,6 +25,10 @@ export const InsideNowPage = () => {
   const [nowTimestamp, setNowTimestamp] = useState(Date.now());
   const [exitingId, setExitingId] = useState(null);
 
+  useEffect(() => {
+    document.title = 'Visitors Inside Now — SmartSociety';
+  }, []);
+
   // Fetch visitors currently inside
   const fetchInsideVisits = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);

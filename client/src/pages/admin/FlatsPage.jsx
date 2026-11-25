@@ -38,6 +38,10 @@ export const FlatsPage = () => {
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState('');
 
+  useEffect(() => {
+    document.title = 'Flats Management — SmartSociety';
+  }, []);
+
   const fetchFlats = useCallback(async (query = '') => {
     setLoading(true);
     setError(null);

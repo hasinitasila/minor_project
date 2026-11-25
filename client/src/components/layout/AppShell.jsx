@@ -26,19 +26,19 @@ const roleNavConfigs = {
     { label: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { label: 'Flats', path: '/admin/flats', icon: Building2 },
     { label: 'People', path: '/admin/people', icon: Users },
-    { label: 'Visit History', path: '/admin/history', icon: History, badge: 'Soon' },
+    { label: 'Visit History', path: '/admin/history', icon: History },
   ],
   resident: [
     { label: 'Home', path: '/resident', icon: Home },
     { label: 'Invite Visitor', path: '/resident/invite', icon: QrCode },
     { label: 'My Passes', path: '/resident/passes', icon: KeyRound },
-    { label: 'Visit History', path: '/resident/history', icon: History, badge: 'Soon' },
+    { label: 'Visit History', path: '/resident/history', icon: History },
   ],
   guard: [
     { label: 'Gate', path: '/guard', icon: ShieldCheck },
     { label: 'Inside Now', path: '/guard/inside', icon: LogIn },
     { label: 'Walk-in', path: '/guard/walk-in', icon: UserPlus },
-    { label: 'Today Visits', path: '/guard/today', icon: Clock, badge: 'Soon' },
+    { label: 'Today Visits', path: '/guard/today', icon: Clock },
   ],
 };
 
@@ -145,26 +145,6 @@ export const AppShell = ({ children }) => {
                 </NavLink>
               );
             })}
-
-            {/* System Health link */}
-            <div className="pt-3 mt-2 border-t border-white/10">
-              <NavLink
-                to="/health"
-                className={`
-                  flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium
-                  transition-colors duration-150
-                  ${location.pathname === '/health'
-                    ? 'bg-white/10 text-white font-semibold'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                  }
-                `}
-              >
-                <div className="flex items-center gap-3">
-                  <Activity className="w-4 h-4 text-emerald-400" />
-                  <span>System Health</span>
-                </div>
-              </NavLink>
-            </div>
           </nav>
         </div>
 
@@ -227,13 +207,6 @@ export const AppShell = ({ children }) => {
               <span>{isConnected ? 'Live' : 'Sync'}</span>
             </div>
           )}
-          <NavLink
-            to="/health"
-            className="p-1.5 rounded-lg bg-white/10 text-emerald-400 hover:text-white"
-            title="System Health"
-          >
-            <Activity className="w-4 h-4" />
-          </NavLink>
           <button
             onClick={handleLogout}
             className="p-1.5 rounded-lg bg-white/10 text-rose-400 hover:text-white"

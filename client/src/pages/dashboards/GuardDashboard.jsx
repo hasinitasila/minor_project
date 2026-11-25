@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -30,13 +31,25 @@ export const GuardDashboard = () => {
   const [isAllowingEntry, setIsAllowingEntry] = useState(false);
   const [verifyResult, setVerifyResult] = useState(null); // { valid, reason, message, pass }
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [insideCount, setInsideCount] = useState(0);
 
   const inputRef = useRef(null);
 
-  // Auto-focus the input on mount
+  // Auto-focus the input on mount & set title
   useEffect(() => {
+    document.title = 'Main Gate Security — SmartSociety';
     inputRef.current?.focus();
+    fetchInsideCount();
   }, []);
+
+  const fetchInsideCount = async () => {
+    try {
+      const data = await api.get('/api/gate/inside');
+      setInsideCount(data.visits?.length || 0);
+    } catch (err) {
+      console.error('Failed to load inside count:', err);
+    }
+  };
 
   const formatIST = (dateString) => {
     if (!dateString) return '';
@@ -109,6 +122,7 @@ export const GuardDashboard = () => {
         'Visitor Checked In'
       );
       handleResetForm();
+      fetchInsideCount();
     } catch (err) {
       toast.error(err.message || 'Failed to record entry');
       // If error (e.g. already used concurrently), re-verify to show updated status
@@ -141,9 +155,16 @@ export const GuardDashboard = () => {
             </span>
           </div>
         </div>
-        <Badge variant="approved" dot size="sm">
-          Gate Active
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Link to="/guard/inside" title="View visitors inside now">
+            <Badge variant="accent" size="sm" className="hover:opacity-85 transition-opacity cursor-pointer">
+              Inside now: {insideCount}
+            </Badge>
+          </Link>
+          <Badge variant="approved" dot size="sm">
+            Gate Active
+          </Badge>
+        </div>
       </div>
 
       {/* Main Verification Card */}

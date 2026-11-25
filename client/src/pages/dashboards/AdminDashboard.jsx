@@ -1,35 +1,42 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 import { api } from '../../lib/api';
+import { formatIST, formatDuration } from '../../components/history/VisitHistory';
 import {
   Building2,
   Users,
   Shield,
   History,
-  CheckCircle2,
-  XCircle,
   RefreshCw,
   LogIn,
   AlertCircle,
   Calendar,
+  ArrowRight,
+  User,
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
   const { user } = useAuth();
   const toast = useToast();
 
+  // Document Title
+  useEffect(() => {
+    document.title = 'Admin Dashboard — SmartSociety';
+  }, []);
+
   // Stats State
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState(null);
 
-  // RBAC test state
-  const [pingResult, setPingResult] = useState(null);
-  const [isPinging, setIsPinging] = useState(false);
+  // Recent Visits State (5 most recent)
+  const [recentVisits, setRecentVisits] = useState([]);
+  const [visitsLoading, setVisitsLoading] = useState(true);
 
   const fetchStats = useCallback(async () => {
     setStatsLoading(true);
@@ -45,28 +52,39 @@ export const AdminDashboard = () => {
     }
   }, [toast]);
 
+  const fetchRecentVisits = useCallback(async () => {
+    setVisitsLoading(true);
+    try {
+      const data = await api.get('/api/visits?page=1&pageSize=5');
+      setRecentVisits(data.items || []);
+    } catch (err) {
+      console.error('[AdminDashboard] Failed to fetch recent visits:', err);
+    } finally {
+      setVisitsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchStats();
-  }, [fetchStats]);
+    fetchRecentVisits();
+  }, [fetchStats, fetchRecentVisits]);
 
-  const testRolePing = async (endpoint, label) => {
-    setIsPinging(true);
-    setPingResult(null);
-    try {
-      const data = await api.get(endpoint);
-      setPingResult({ success: true, message: data.message, endpoint, label });
-      toast.success(`${label}: ${data.message}`);
-    } catch (err) {
-      setPingResult({
-        success: false,
-        message: err.message || 'Access blocked',
-        status: err.status || 403,
-        endpoint,
-        label,
-      });
-      toast.error(`${label}: ${err.message || 'Access blocked'}`);
-    } finally {
-      setIsPinging(false);
+  const renderStatusBadge = (visitStatus) => {
+    switch (visitStatus) {
+      case 'inside':
+        return <Badge variant="accent" size="sm" dot>Inside Now</Badge>;
+      case 'exited':
+        return <Badge variant="exited" size="sm">Exited</Badge>;
+      case 'approved':
+        return <Badge variant="approved" size="sm" dot>Approved</Badge>;
+      case 'pending':
+        return <Badge variant="pending" size="sm" dot>Pending</Badge>;
+      case 'denied':
+        return <Badge variant="denied" size="sm">Denied</Badge>;
+      case 'expired':
+        return <Badge variant="default" size="sm">Expired</Badge>;
+      default:
+        return <Badge variant="default" size="sm">{visitStatus}</Badge>;
     }
   };
 
@@ -77,7 +95,7 @@ export const AdminDashboard = () => {
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <Badge variant="teal">Administrator Portal</Badge>
-            <span className="text-xs text-slate-400">• Full System Access</span>
+            <span className="text-xs text-slate-400">• Full Society Governance</span>
           </div>
           <h1 className="text-2xl font-bold text-teal-deep tracking-tight">
             Welcome, {user?.name || 'Administrator'}
@@ -90,11 +108,15 @@ export const AdminDashboard = () => {
           <Button
             variant="outline"
             size="sm"
-            leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${statsLoading ? 'animate-spin' : ''}`} />}
-            onClick={fetchStats}
+            onClick={() => {
+              fetchStats();
+              fetchRecentVisits();
+            }}
             disabled={statsLoading}
+            className="text-xs"
           >
-            Refresh Stats
+            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${statsLoading ? 'animate-spin' : ''}`} />
+            Refresh
           </Button>
           <Badge variant="approved" dot>Active Session</Badge>
         </div>
@@ -190,65 +212,76 @@ export const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Role Verification & Access Control Testing Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Role-Based API Verification</CardTitle>
-          <CardDescription>
-            Test backend access control endpoints to confirm permission enforcement and role blocking.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="primary"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/admin/ping', 'Admin Ping')}
-            >
-              Test Admin Route (/api/admin/ping)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/guard/ping', 'Guard Route Block Test')}
-            >
-              Test Guard Route (/api/guard/ping)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/resident/ping', 'Resident Route Block Test')}
-            >
-              Test Resident Route (/api/resident/ping)
-            </Button>
+      {/* 5 Most Recent Visits */}
+      <Card className="overflow-hidden shadow-subtle border-border">
+        <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4 sm:px-6">
+          <div>
+            <CardTitle className="text-sm font-bold text-teal-deep">Recent Society Visits</CardTitle>
+            <CardDescription className="text-xs">
+              Latest 5 visitor movements across all society blocks.
+            </CardDescription>
           </div>
+          <Link
+            to="/admin/history"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+          >
+            View all history
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </CardHeader>
 
-          {pingResult && (
-            <div
-              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                pingResult.success
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-rose-50 border-rose-200 text-rose-900'
-              }`}
-            >
-              {pingResult.success ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
-              ) : (
-                <XCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
-              )}
-              <div>
-                <span className="font-semibold">
-                  [{pingResult.label}] {pingResult.endpoint}
-                </span>
-                <p className="mt-0.5">
-                  {pingResult.success
-                    ? `Status 200 OK — ${pingResult.message}`
-                    : `Status ${pingResult.status || 403} Forbidden — ${pingResult.message}`}
-                </p>
-              </div>
+        <CardContent className="p-0">
+          {visitsLoading ? (
+            <div className="p-6 text-center text-xs text-slate-400 animate-pulse">
+              Loading recent visits...
+            </div>
+          ) : recentVisits.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              No recorded visits yet.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-canvas border-b border-border text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <tr>
+                    <th className="px-5 py-3">Visitor</th>
+                    <th className="px-4 py-3">Flat</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Entry Time (IST)</th>
+                    <th className="px-5 py-3 text-right">Duration</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {recentVisits.map((v) => (
+                    <tr key={v.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="px-5 py-3">
+                        <span className="font-bold text-teal-deep block">{v.visitor_name}</span>
+                        {v.visitor_phone && (
+                          <span className="text-[11px] text-slate-400 font-mono">
+                            {v.visitor_phone}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-medium text-teal-deep">
+                        {v.flat?.block} - {v.flat?.number}
+                      </td>
+                      <td className="px-4 py-3 capitalize text-slate-600">
+                        {v.type === 'walk_in' ? 'Walk-in' : 'Pass'}
+                      </td>
+                      <td className="px-4 py-3">
+                        {renderStatusBadge(v.status)}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-slate-600">
+                        {v.entry_time ? formatIST(v.entry_time) : <span className="text-slate-400 italic">No entry</span>}
+                      </td>
+                      <td className="px-5 py-3 text-right font-mono text-[11px] text-slate-600">
+                        {formatDuration(v.duration_minutes)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </CardContent>

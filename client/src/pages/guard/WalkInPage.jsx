@@ -46,6 +46,10 @@ export const WalkInPage = () => {
   const [activeWalkins, setActiveWalkins] = useState([]);
   const [loadingActive, setLoadingActive] = useState(false);
 
+  useEffect(() => {
+    document.title = 'Walk-in Registration — SmartSociety';
+  }, []);
+
   // Fetch flats for dropdown
   useEffect(() => {
     const fetchFlats = async () => {

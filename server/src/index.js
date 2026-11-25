@@ -10,6 +10,7 @@ import adminRoutes from './routes/admin.routes.js';
 import passRoutes from './routes/pass.routes.js';
 import gateRoutes from './routes/gate.routes.js';
 import residentRoutes from './routes/resident.routes.js';
+import visitRoutes from './routes/visit.routes.js';
 import testRolesRoutes from './routes/testRoles.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { initSocket } from './socket.js';
@@ -40,6 +41,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/passes', passRoutes);
 app.use('/api/gate', gateRoutes);
 app.use('/api/resident', residentRoutes);
+app.use('/api/visits', visitRoutes);
 app.use('/api', testRolesRoutes);
 
 // Root route

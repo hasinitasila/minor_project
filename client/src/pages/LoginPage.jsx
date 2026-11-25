@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getRoleHome } from '../components/auth/ProtectedRoute';
@@ -26,6 +26,10 @@ export const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    document.title = 'SmartSociety — Sign In';
+  }, []);
 
   // If already logged in, redirect to role home
   if (isAuthenticated && user) {

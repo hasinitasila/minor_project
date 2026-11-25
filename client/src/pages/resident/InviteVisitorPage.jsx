@@ -48,6 +48,10 @@ export const InviteVisitorPage = () => {
   const navigate = useNavigate();
   const toast = useToast();
 
+  useEffect(() => {
+    document.title = 'Invite Visitor — SmartSociety';
+  }, []);
+
   // Form Fields
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');

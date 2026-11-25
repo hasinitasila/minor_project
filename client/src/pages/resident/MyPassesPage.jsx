@@ -43,6 +43,10 @@ export const MyPassesPage = () => {
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
 
+  useEffect(() => {
+    document.title = 'My Passes — SmartSociety';
+  }, []);
+
   const fetchPasses = useCallback(async () => {
     setLoading(true);
     setError(null);

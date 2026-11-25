@@ -1,37 +1,41 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { useToast } from '../../components/ui/Toast';
 import { api } from '../../lib/api';
+import { formatIST, formatDuration } from '../../components/history/VisitHistory';
 import {
   Home,
   QrCode,
   Users,
-  CheckCircle2,
-  XCircle,
-  Bell,
   Clock,
   KeyRound,
   PlusCircle,
   ArrowRight,
   ShieldCheck,
+  History,
+  LogIn,
+  LogOut,
 } from 'lucide-react';
 
 export const ResidentDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const toast = useToast();
+
+  // Document Title
+  useEffect(() => {
+    document.title = 'Resident Portal — SmartSociety';
+  }, []);
 
   const [activePassCount, setActivePassCount] = useState(0);
   const [totalPassCount, setTotalPassCount] = useState(0);
   const [loadingPasses, setLoadingPasses] = useState(true);
 
-  // RBAC test state
-  const [pingResult, setPingResult] = useState(null);
-  const [isPinging, setIsPinging] = useState(false);
+  // Latest 3 visits for this resident's flat
+  const [latestVisits, setLatestVisits] = useState([]);
+  const [loadingVisits, setLoadingVisits] = useState(true);
 
   useEffect(() => {
     const fetchPassSummary = async () => {
@@ -48,31 +52,41 @@ export const ResidentDashboard = () => {
       }
     };
 
+    const fetchLatestVisits = async () => {
+      try {
+        const data = await api.get('/api/visits?page=1&pageSize=3');
+        setLatestVisits(data.items || []);
+      } catch (err) {
+        console.error('Error fetching latest visits:', err);
+      } finally {
+        setLoadingVisits(false);
+      }
+    };
+
     fetchPassSummary();
+    fetchLatestVisits();
   }, []);
 
-  const testRolePing = async (endpoint, label) => {
-    setIsPinging(true);
-    setPingResult(null);
-    try {
-      const data = await api.get(endpoint);
-      setPingResult({ success: true, message: data.message, endpoint, label });
-      toast.success(`${label}: ${data.message}`);
-    } catch (err) {
-      setPingResult({
-        success: false,
-        message: err.message || 'Access blocked',
-        status: err.status || 403,
-        endpoint,
-        label,
-      });
-      toast.error(`${label}: ${err.message || 'Access blocked'}`);
-    } finally {
-      setIsPinging(false);
+  const flatLabel = user?.block && user?.number ? `${user.block} - ${user.number}` : 'Unassigned Flat';
+
+  const renderStatusBadge = (visitStatus) => {
+    switch (visitStatus) {
+      case 'inside':
+        return <Badge variant="accent" size="sm" dot>Inside Now</Badge>;
+      case 'exited':
+        return <Badge variant="exited" size="sm">Exited</Badge>;
+      case 'approved':
+        return <Badge variant="approved" size="sm" dot>Approved</Badge>;
+      case 'pending':
+        return <Badge variant="pending" size="sm" dot>Pending</Badge>;
+      case 'denied':
+        return <Badge variant="denied" size="sm">Denied</Badge>;
+      case 'expired':
+        return <Badge variant="default" size="sm">Expired</Badge>;
+      default:
+        return <Badge variant="default" size="sm">{visitStatus}</Badge>;
     }
   };
-
-  const flatLabel = user?.block && user?.number ? `${user.block} - ${user.number}` : 'Unassigned Flat';
 
   return (
     <div className="space-y-6">
@@ -185,65 +199,59 @@ export const ResidentDashboard = () => {
         </Card>
       </div>
 
-      {/* Role Verification & Access Control Testing Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Role-Based API Verification</CardTitle>
-          <CardDescription>
-            Test backend access control to confirm resident permissions and administrative isolation.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              variant="primary"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/resident/ping', 'Resident Ping')}
-            >
-              Test Resident Route (/api/resident/ping)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/admin/ping', 'Admin Route Block Test')}
-            >
-              Test Admin Route (/api/admin/ping)
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isPinging}
-              onClick={() => testRolePing('/api/guard/ping', 'Guard Route Block Test')}
-            >
-              Test Guard Route (/api/guard/ping)
-            </Button>
+      {/* Latest 3 Visits for This Flat */}
+      <Card className="overflow-hidden shadow-subtle border-border">
+        <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4 sm:px-6">
+          <div>
+            <CardTitle className="text-sm font-bold text-teal-deep">Recent Flat Visitors</CardTitle>
+            <CardDescription className="text-xs">
+              Latest 3 entry/exit activities logged for {flatLabel}.
+            </CardDescription>
           </div>
+          <Link
+            to="/resident/history"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline"
+          >
+            View all flat history
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </CardHeader>
 
-          {pingResult && (
-            <div
-              className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
-                pingResult.success
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-rose-50 border-rose-200 text-rose-900'
-              }`}
-            >
-              {pingResult.success ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 mt-0.5" />
-              ) : (
-                <XCircle className="w-4 h-4 shrink-0 text-rose-600 mt-0.5" />
-              )}
-              <div>
-                <span className="font-semibold">
-                  [{pingResult.label}] {pingResult.endpoint}
-                </span>
-                <p className="mt-0.5">
-                  {pingResult.success
-                    ? `Status 200 OK — ${pingResult.message}`
-                    : `Status ${pingResult.status || 403} Forbidden — ${pingResult.message}`}
-                </p>
-              </div>
+        <CardContent className="p-0">
+          {loadingVisits ? (
+            <div className="p-6 text-center text-xs text-slate-400 animate-pulse">
+              Loading recent flat visits...
+            </div>
+          ) : latestVisits.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              No recent visitors recorded for your flat yet.
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {latestVisits.map((v) => (
+                <div key={v.id} className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-teal-deep">{v.visitor_name}</span>
+                      <span className="text-[11px] text-slate-400 capitalize">({v.type === 'walk_in' ? 'Walk-in' : 'Pass'})</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500">
+                      Purpose: {v.purpose || 'General'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="text-right font-mono text-[11px] text-slate-600 hidden sm:block">
+                      {v.entry_time ? (
+                        <div className="text-emerald-700">{formatIST(v.entry_time)}</div>
+                      ) : (
+                        <div className="text-slate-400 italic">No entry</div>
+                      )}
+                    </div>
+                    {renderStatusBadge(v.status)}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>

@@ -48,6 +48,10 @@ export const PeoplePage = () => {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState('resident');
+
+  useEffect(() => {
+    document.title = 'People & Residents — SmartSociety';
+  }, []);
   const [flatId, setFlatId] = useState('');
   const [password, setPassword] = useState('');
   const [formLoading, setFormLoading] = useState(false);

@@ -17,6 +17,10 @@ import MyPassesPage from './pages/resident/MyPassesPage';
 import GuardDashboard from './pages/dashboards/GuardDashboard';
 import InsideNowPage from './pages/guard/InsideNowPage';
 import WalkInPage from './pages/guard/WalkInPage';
+import TodayVisitsPage from './pages/guard/TodayVisitsPage';
+import AdminHistoryPage from './pages/admin/AdminHistoryPage';
+import ResidentHistoryPage from './pages/resident/ResidentHistoryPage';
+import NotFoundPage from './pages/NotFoundPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
 
@@ -76,10 +80,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['admin']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="Society Visit History"
-                      description="Complete audit log of all pre-approved and walk-in visitor activities."
-                    />
+                    <AdminHistoryPage />
                   </AppShell>
                 </ProtectedRoute>
               }
@@ -121,10 +122,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['resident']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="Flat Entry History"
-                      description="Past visitor records, entry times, and exit times for your flat."
-                    />
+                    <ResidentHistoryPage />
                   </AppShell>
                 </ProtectedRoute>
               }
@@ -166,10 +164,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['guard']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="Today's Gate Log"
-                      description="Daily chronological summary of entries, exits, and denied attempts."
-                    />
+                    <TodayVisitsPage />
                   </AppShell>
                 </ProtectedRoute>
               }
@@ -186,7 +181,7 @@ export function App() {
             />
 
             {/* Catch-all fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ToastProvider>
       </SocketProvider>
