@@ -11,6 +11,8 @@ import AdminDashboard from './pages/dashboards/AdminDashboard';
 import FlatsPage from './pages/admin/FlatsPage';
 import PeoplePage from './pages/admin/PeoplePage';
 import ResidentDashboard from './pages/dashboards/ResidentDashboard';
+import InviteVisitorPage from './pages/resident/InviteVisitorPage';
+import MyPassesPage from './pages/resident/MyPassesPage';
 import GuardDashboard from './pages/dashboards/GuardDashboard';
 import ComingSoonPage from './pages/ComingSoonPage';
 import HealthPage from './pages/HealthPage';
@@ -95,10 +97,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['resident']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="Invite Visitor"
-                      description="Generate single-use or duration-based QR passes for guests and delivery agents."
-                    />
+                    <InviteVisitorPage />
                   </AppShell>
                 </ProtectedRoute>
               }
@@ -108,10 +107,7 @@ export function App() {
               element={
                 <ProtectedRoute allowedRoles={['resident']}>
                   <AppShell>
-                    <ComingSoonPage
-                      title="My Passes"
-                      description="Review active, used, and expired visitor passes issued for your flat."
-                    />
+                    <MyPassesPage />
                   </AppShell>
                 </ProtectedRoute>
               }

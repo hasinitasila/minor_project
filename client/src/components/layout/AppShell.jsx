@@ -27,8 +27,8 @@ const roleNavConfigs = {
   ],
   resident: [
     { label: 'Home', path: '/resident', icon: Home },
-    { label: 'Invite Visitor', path: '/resident/invite', icon: QrCode, badge: 'Soon' },
-    { label: 'My Passes', path: '/resident/passes', icon: KeyRound, badge: 'Soon' },
+    { label: 'Invite Visitor', path: '/resident/invite', icon: QrCode },
+    { label: 'My Passes', path: '/resident/passes', icon: KeyRound },
     { label: 'Visit History', path: '/resident/history', icon: History, badge: 'Soon' },
   ],
   guard: [

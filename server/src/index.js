@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import passRoutes from './routes/pass.routes.js';
 import testRolesRoutes from './routes/testRoles.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -31,6 +32,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/passes', passRoutes);
 app.use('/api', testRolesRoutes);
 
 // Root route

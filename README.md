@@ -114,26 +114,25 @@ All demo accounts use the password: `demo1234`
 
 ---
 
-## 🧪 Testing Step 4 (Admin Panel: Stats, Flats, and People Directory)
+## 🧪 Testing Step 5 (Resident Visitor Pre-Approval & QR Pass)
 1. Run both servers:
    ```bash
    npm run dev
    ```
-2. Sign in as Admin (`admin@demo.com` / `demo1234`).
-3. **Live Stats Dashboard (`/admin`)**:
-   - Verify live statistics: Total Flats, Total Residents, Total Guards, Visitors Today (Asia/Kolkata timezone), and Currently Inside.
-   - Click **Refresh Stats** to verify dynamic fetching.
-4. **Flats Management (`/admin/flats`)**:
-   - View society flats with assigned resident counts.
-   - Click **Add Flat** to register a new flat (e.g. Block B - 201). Duplicate block + number combinations are automatically blocked.
-   - Click the pencil icon to edit flat details.
-   - Click the trash icon to test deleting a flat: flats with registered residents, passes, or visits are safely blocked with descriptive explanations.
-   - Test the live search filter.
-5. **People Directory (`/admin/people`)**:
-   - Switch between **Residents** and **Security Guards** tabs.
-   - Click **Add Resident**: Notice the **Assigned Flat** dropdown dynamically appears for residents and is hidden for guards.
-   - Try creating a user with an existing email (`admin@demo.com`) -> Friendly duplicate error toast is displayed.
-   - Toggle account status: Click **Deactivate** on a resident, then attempt to log in with that resident to verify immediate login denial.
-   - Note that admin accounts cannot be deactivated (disabled on UI and protected with 403 on API).
-   - Click **Reset Password** on any user to set a new password.
-   - Resize to mobile viewport (<768px) to verify clean responsive stacked card views.
+2. Sign in as Resident (`resident1@demo.com` / `demo1234`).
+3. **Resident Home (`/resident`)**:
+   - Welcome banner shows flat `Block A - 101`.
+   - Active passes summary displays live count.
+   - Click quick actions: **Invite Visitor** or **My Passes**.
+4. **Invite Visitor (`/resident/invite`)**:
+   - Enter Visitor Name (e.g. `Kunal Verma`).
+   - Phone is optional (validates 10-digit Indian numbers if entered).
+   - Select Purpose (`Guest`, `Delivery`, `Cab`, `Service`, etc.).
+   - Use quick duration buttons: **2 Hours**, **Until Midnight**, or **Tomorrow**.
+   - Click **Generate Pass & QR Code**: Upon submission, the pass card is displayed immediately with the QR code, 6-digit spaced digits, and time window.
+   - Click **Share Pass** (uses Web Share API or copies formatted message to clipboard).
+   - Click **Copy Code** (copies just the 6-digit code).
+5. **My Passes (`/resident/passes`)**:
+   - Filter passes by tabs: **Active**, **Used**, **Expired**, and **Cancelled** with real-time count badges.
+   - Click any pass row to view its full QR pass modal.
+   - Click **Cancel** on any active pass to verify cancellation and movement to the Cancelled tab.

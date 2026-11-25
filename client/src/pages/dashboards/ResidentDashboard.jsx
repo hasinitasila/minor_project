@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -13,13 +14,42 @@ import {
   XCircle,
   Bell,
   Clock,
+  KeyRound,
+  PlusCircle,
+  ArrowRight,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const ResidentDashboard = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
+
+  const [activePassCount, setActivePassCount] = useState(0);
+  const [totalPassCount, setTotalPassCount] = useState(0);
+  const [loadingPasses, setLoadingPasses] = useState(true);
+
+  // RBAC test state
   const [pingResult, setPingResult] = useState(null);
   const [isPinging, setIsPinging] = useState(false);
+
+  useEffect(() => {
+    const fetchPassSummary = async () => {
+      try {
+        const data = await api.get('/api/passes');
+        const passList = data.passes || [];
+        setTotalPassCount(passList.length);
+        const active = passList.filter((p) => (p.display_status || p.status) === 'active').length;
+        setActivePassCount(active);
+      } catch (err) {
+        console.error('Error fetching pass summary:', err);
+      } finally {
+        setLoadingPasses(false);
+      }
+    };
+
+    fetchPassSummary();
+  }, []);
 
   const testRolePing = async (endpoint, label) => {
     setIsPinging(true);
@@ -63,6 +93,96 @@ export const ResidentDashboard = () => {
         <div className="flex items-center gap-2">
           <Badge variant="approved" dot>Flat Active</Badge>
         </div>
+      </div>
+
+      {/* Two Quick Action Buttons */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Card
+          hoverable
+          className="p-5 flex items-center justify-between group cursor-pointer border-l-4 border-l-accent"
+          onClick={() => navigate('/resident/invite')}
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-orange-50 border border-orange-200/80 flex items-center justify-center text-accent shrink-0 group-hover:scale-105 transition-transform">
+              <PlusCircle className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-teal-deep group-hover:text-accent transition-colors">
+                Invite Visitor
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Generate pre-approved digital QR pass for guests or delivery
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-accent group-hover:translate-x-1 transition-all shrink-0" />
+        </Card>
+
+        <Card
+          hoverable
+          className="p-5 flex items-center justify-between group cursor-pointer border-l-4 border-l-teal-deep"
+          onClick={() => navigate('/resident/passes')}
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-slate-100 border border-border flex items-center justify-center text-teal-deep shrink-0 group-hover:scale-105 transition-transform">
+              <KeyRound className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-teal-deep group-hover:text-accent transition-colors">
+                My Passes
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                View active passes, copy 6-digit codes, or cancel entries
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-5 h-5 text-slate-400 group-hover:text-accent group-hover:translate-x-1 transition-all shrink-0" />
+        </Card>
+      </div>
+
+      {/* Quick Resident Stats & Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Active Passes Summary */}
+        <Card className="p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Passes</span>
+            <QrCode className="w-4 h-4 text-accent" />
+          </div>
+          <div className="mt-4">
+            <div className="text-2xl font-bold text-teal-deep">
+              {loadingPasses ? '—' : activePassCount}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              {activePassCount === 1 ? '1 valid pass active now' : `${activePassCount} valid passes active now`}
+            </p>
+          </div>
+        </Card>
+
+        {/* Flat Assignment */}
+        <Card className="p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">My Flat</span>
+            <Home className="w-4 h-4 text-teal-deep" />
+          </div>
+          <div className="mt-4">
+            <div className="text-xl font-bold text-teal-deep">{flatLabel}</div>
+            <p className="text-xs text-slate-500 mt-1">Verified resident occupant</p>
+          </div>
+        </Card>
+
+        {/* Total Issued Passes */}
+        <Card className="p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Passes Issued</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="mt-4">
+            <div className="text-2xl font-bold text-teal-deep">
+              {loadingPasses ? '—' : totalPassCount}
+            </div>
+            <p className="text-xs text-slate-500 mt-1">Across all visitor categories</p>
+          </div>
+        </Card>
       </div>
 
       {/* Role Verification & Access Control Testing Card */}
@@ -128,42 +248,6 @@ export const ResidentDashboard = () => {
           )}
         </CardContent>
       </Card>
-
-      {/* Quick Resident Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">My Flat</span>
-            <Home className="w-4 h-4 text-accent" />
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-bold text-teal-deep">{flatLabel}</div>
-            <p className="text-xs text-slate-500 mt-1">Verified resident occupant</p>
-          </div>
-        </Card>
-
-        <Card className="p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Quick Invite</span>
-            <QrCode className="w-4 h-4 text-teal-deep" />
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-bold text-teal-deep">QR Pass</div>
-            <p className="text-xs text-slate-500 mt-1">Create guest or delivery pass</p>
-          </div>
-        </Card>
-
-        <Card className="p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Gate Activity</span>
-            <Bell className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="mt-4">
-            <div className="text-xl font-bold text-teal-deep">Live Sync</div>
-            <p className="text-xs text-slate-500 mt-1">Walk-in instant approval ready</p>
-          </div>
-        </Card>
-      </div>
     </div>
   );
 };
