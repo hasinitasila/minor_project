@@ -2,7 +2,9 @@ import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
+import { useNotices } from '../../context/NoticeContext';
 import { ResidentWalkinModal } from '../resident/ResidentWalkinModal';
+import { EmergencyBanner } from '../notices/EmergencyBanner';
 import {
   ShieldCheck,
   Activity,
@@ -19,6 +21,7 @@ import {
   Clock,
   Shield,
   Radio,
+  Bell,
 } from 'lucide-react';
 
 const roleNavConfigs = {
@@ -27,24 +30,28 @@ const roleNavConfigs = {
     { label: 'Flats', path: '/admin/flats', icon: Building2 },
     { label: 'People', path: '/admin/people', icon: Users },
     { label: 'Visit History', path: '/admin/history', icon: History },
+    { label: 'Notices', path: '/admin/notices', icon: Bell },
   ],
   resident: [
     { label: 'Home', path: '/resident', icon: Home },
     { label: 'Invite Visitor', path: '/resident/invite', icon: QrCode },
     { label: 'My Passes', path: '/resident/passes', icon: KeyRound },
     { label: 'Visit History', path: '/resident/history', icon: History },
+    { label: 'Notices', path: '/resident/notices', icon: Bell },
   ],
   guard: [
     { label: 'Gate', path: '/guard', icon: ShieldCheck },
     { label: 'Inside Now', path: '/guard/inside', icon: LogIn },
     { label: 'Walk-in', path: '/guard/walk-in', icon: UserPlus },
     { label: 'Today Visits', path: '/guard/today', icon: Clock },
+    { label: 'Notices', path: '/guard/notices', icon: Bell },
   ],
 };
 
 export const AppShell = ({ children }) => {
   const { user, logout } = useAuth();
   const { isConnected, isReconnecting } = useSocket();
+  const { unreadCount } = useNotices();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -72,9 +79,13 @@ export const AppShell = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-canvas text-teal-deep">
-      {/* Desktop Sidebar (Deep Teal #12292E) */}
-      <aside className="hidden md:flex md:w-64 flex-col bg-teal-900 text-slate-100 p-5 shrink-0 select-none justify-between border-r border-teal-950/40">
+    <div className="min-h-screen flex flex-col bg-canvas text-teal-deep">
+      {/* Top Persistent Emergency Banner */}
+      <EmergencyBanner />
+
+      <div className="flex-1 flex flex-col md:flex-row">
+        {/* Desktop Sidebar (Deep Teal #12292E) */}
+        <aside className="hidden md:flex md:w-64 flex-col bg-teal-900 text-slate-100 p-5 shrink-0 select-none justify-between border-r border-teal-950/40">
         <div className="flex flex-col gap-6">
           {/* Brand header */}
           <div className="flex items-center justify-between px-2 pt-1">
@@ -137,11 +148,15 @@ export const AppShell = ({ children }) => {
                     <Icon className={`w-4 h-4 ${isActive ? 'text-accent' : 'text-slate-400'}`} />
                     <span>{item.label}</span>
                   </div>
-                  {item.badge && (
+                  {item.label === 'Notices' && unreadCount > 0 && (user?.role === 'resident' || user?.role === 'guard') ? (
+                    <span className="text-[10px] bg-accent text-white px-2 py-0.5 rounded-full font-bold shadow-subtle animate-pulse">
+                      {unreadCount}
+                    </span>
+                  ) : item.badge ? (
                     <span className="text-[10px] bg-white/10 text-slate-300 px-1.5 py-0.5 rounded-md font-normal">
                       {item.badge}
                     </span>
-                  )}
+                  ) : null}
                 </NavLink>
               );
             })}
@@ -242,12 +257,20 @@ export const AppShell = ({ children }) => {
                 ${isActive ? 'text-accent font-semibold' : 'text-slate-500 hover:text-teal-deep'}
               `}
             >
-              <Icon className="w-4 h-4 mb-0.5" />
+              <div className="relative">
+                <Icon className="w-4 h-4 mb-0.5" />
+                {item.label === 'Notices' && unreadCount > 0 && (user?.role === 'resident' || user?.role === 'guard') && (
+                  <span className="absolute -top-1.5 -right-2 bg-accent text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </div>
               <span className="truncate max-w-[65px]">{item.label}</span>
             </NavLink>
           );
         })}
       </nav>
+      </div>
     </div>
   );
 };

@@ -66,9 +66,11 @@ export const initSocket = (httpServer) => {
     const { user } = socket;
 
     // Join specific rooms based on role
-    if (user.role === 'resident' && user.flat_id) {
-      const room = `flat:${user.flat_id}`;
-      socket.join(room);
+    if (user.role === 'resident') {
+      socket.join('residents');
+      if (user.flat_id) {
+        socket.join(`flat:${user.flat_id}`);
+      }
     } else if (user.role === 'guard') {
       socket.join('guards');
     }

@@ -5,7 +5,8 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../..
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { api } from '../../lib/api';
-import { formatIST, formatDuration } from '../../components/history/VisitHistory';
+import { formatIST } from '../../components/history/VisitHistory';
+import { formatRelativeTime } from '../notices/NoticeListPage';
 import {
   Home,
   QrCode,
@@ -18,6 +19,8 @@ import {
   History,
   LogIn,
   LogOut,
+  Bell,
+  Pin,
 } from 'lucide-react';
 
 export const ResidentDashboard = () => {
@@ -36,6 +39,10 @@ export const ResidentDashboard = () => {
   // Latest 3 visits for this resident's flat
   const [latestVisits, setLatestVisits] = useState([]);
   const [loadingVisits, setLoadingVisits] = useState(true);
+
+  // 2 Most recent notices
+  const [recentNotices, setRecentNotices] = useState([]);
+  const [loadingNotices, setLoadingNotices] = useState(true);
 
   useEffect(() => {
     const fetchPassSummary = async () => {
@@ -63,8 +70,20 @@ export const ResidentDashboard = () => {
       }
     };
 
+    const fetchRecentNotices = async () => {
+      try {
+        const data = await api.get('/api/notices?pageSize=2');
+        setRecentNotices(data.items || []);
+      } catch (err) {
+        console.error('Error fetching recent notices:', err);
+      } finally {
+        setLoadingNotices(false);
+      }
+    };
+
     fetchPassSummary();
     fetchLatestVisits();
+    fetchRecentNotices();
   }, []);
 
   const flatLabel = user?.block && user?.number ? `${user.block} - ${user.number}` : 'Unassigned Flat';
@@ -85,6 +104,19 @@ export const ResidentDashboard = () => {
         return <Badge variant="default" size="sm">Expired</Badge>;
       default:
         return <Badge variant="default" size="sm">{visitStatus}</Badge>;
+    }
+  };
+
+  const renderCategoryBadge = (cat) => {
+    switch (cat) {
+      case 'emergency':
+        return <Badge variant="denied" size="sm" dot>Emergency</Badge>;
+      case 'maintenance':
+        return <Badge variant="pending" size="sm">Maintenance</Badge>;
+      case 'event':
+        return <Badge variant="accent" size="sm">Event</Badge>;
+      default:
+        return <Badge variant="teal" size="sm">General</Badge>;
     }
   };
 
@@ -198,6 +230,68 @@ export const ResidentDashboard = () => {
           </div>
         </Card>
       </div>
+
+      {/* Society Notices (Top 2 recent notices) */}
+      <Card className="overflow-hidden shadow-subtle border-border">
+        <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Bell className="w-4 h-4 text-accent" />
+            <div>
+              <CardTitle className="text-sm font-bold text-teal-deep">Society Notices</CardTitle>
+              <CardDescription className="text-xs">
+                Important announcements from society management.
+              </CardDescription>
+            </div>
+          </div>
+          <Link
+            to="/resident/notices"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
+          >
+            View all notices
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </CardHeader>
+        <CardContent className="p-0">
+          {loadingNotices ? (
+            <div className="p-5 text-center text-xs text-slate-400 animate-pulse">
+              Loading notices...
+            </div>
+          ) : recentNotices.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400">
+              No active notices posted.
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {recentNotices.map((n) => (
+                <Link
+                  key={n.id}
+                  to="/resident/notices"
+                  className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors block"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      {n.is_pinned && <Pin className="w-3 h-3 text-accent fill-accent shrink-0" />}
+                      <span className="font-bold text-xs text-teal-deep truncate">{n.title}</span>
+                      {!n.is_read && (
+                        <span className="w-2 h-2 rounded-full bg-accent shrink-0" title="Unread" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-500 truncate max-w-md">
+                      {n.body}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {renderCategoryBadge(n.category)}
+                    <span className="text-[11px] text-slate-400">
+                      {formatRelativeTime(n.created_at)}
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Latest 3 Visits for This Flat */}
       <Card className="overflow-hidden shadow-subtle border-border">

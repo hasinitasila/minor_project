@@ -11,7 +11,7 @@ export async function seed() {
     // 1. Clear existing data safely (idempotent)
     console.log('[Seed] Clearing existing table data...');
     await client.query(`
-      TRUNCATE TABLE visits, passes, users, flats RESTART IDENTITY CASCADE;
+      TRUNCATE TABLE notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
     `);
 
     // 2. Hash demo password
@@ -785,9 +785,72 @@ export async function seed() {
       );
     }
 
+    // 8. Insert 5 Sample Notices (one pinned, one emergency, one already expired)
+    console.log('[Seed] Inserting sample notices...');
+    const noticesData = [
+      {
+        title: 'Annual General Body Meeting (AGM) 2026',
+        body: 'Dear Residents,\n\nThe Annual General Meeting will be held this Sunday at 10:00 AM in the Clubhouse.\n\nKey agenda items:\n1. Financial audit & maintenance dues review\n2. Security guard roster updates & gate surveillance\n3. Solar rooftop installation project\n\nPlease attend in person or authorize a flat co-owner.',
+        category: 'general',
+        is_pinned: true,
+        created_by: adminUser.id,
+        created_at: daysAgo(2),
+        updated_at: daysAgo(2),
+        expires_at: daysFromNow(10),
+      },
+      {
+        title: 'Lift B2 Under Immediate Emergency Repair',
+        body: 'Lift B2 in Tower A has experienced a technical fault with the braking sensor. Certified elevator technicians are on-site.\n\nPlease use Lift B1 or the main stairwell until further notice.\nExpected restoration: 3 hours.',
+        category: 'emergency',
+        is_pinned: false,
+        created_by: adminUser.id,
+        created_at: hoursAgo(1),
+        updated_at: hoursAgo(1),
+        expires_at: daysFromNow(1),
+      },
+      {
+        title: 'Scheduled Overhead Water Tank Cleaning',
+        body: 'Overhead water tanks for Block A will be cleaned tomorrow between 9:00 AM and 1:00 PM.\nWater supply will be temporarily suspended during this window.\nKindly store sufficient water beforehand.',
+        category: 'maintenance',
+        is_pinned: false,
+        created_by: adminUser.id,
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
+        expires_at: daysFromNow(2),
+      },
+      {
+        title: 'Community Yoga & Wellness Session',
+        body: 'Join us for a relaxing community yoga and meditation session this Saturday at 6:30 AM on the Central Lawn.\nYoga mats will be provided. Refreshments served after the session.',
+        category: 'event',
+        is_pinned: false,
+        created_by: adminUser.id,
+        created_at: daysAgo(1),
+        updated_at: daysAgo(1),
+        expires_at: daysFromNow(5),
+      },
+      {
+        title: 'Diesel Generator Routine Load Test (Completed)',
+        body: 'The backup generator was tested yesterday at 3:00 PM. Power switchover test was successful with zero voltage drop across all blocks.',
+        category: 'maintenance',
+        is_pinned: false,
+        created_by: adminUser.id,
+        created_at: daysAgo(3),
+        updated_at: daysAgo(3),
+        expires_at: daysAgo(1), // Already expired
+      },
+    ];
+
+    for (const n of noticesData) {
+      await client.query(
+        `INSERT INTO notices (title, body, category, is_pinned, created_by, created_at, updated_at, expires_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [n.title, n.body, n.category, n.is_pinned, n.created_by, n.created_at, n.updated_at, n.expires_at]
+      );
+    }
+
     await client.query('COMMIT');
     console.log('[Seed] Seeding completed successfully!');
-    console.log(`[Seed] Created: 6 flats, 9 users (1 admin, 2 guards, 6 residents), 6 demo passes, ${visitsData.length} visits.`);
+    console.log(`[Seed] Created: 6 flats, 9 users, 6 passes, ${visitsData.length} visits, ${noticesData.length} notices.`);
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('[Seed] Seeding failed:', err.message);

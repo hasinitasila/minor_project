@@ -69,3 +69,30 @@ CREATE INDEX IF NOT EXISTS idx_visits_pass_id ON visits(pass_id);
 -- Additive migration fixes for optional phone numbers
 ALTER TABLE passes ALTER COLUMN visitor_phone DROP NOT NULL;
 ALTER TABLE visits ALTER COLUMN visitor_phone DROP NOT NULL;
+
+-- 5. Notices Table
+CREATE TABLE IF NOT EXISTS notices (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(120) NOT NULL,
+    body TEXT NOT NULL,
+    category VARCHAR(20) NOT NULL CHECK (category IN ('general', 'maintenance', 'event', 'emergency')),
+    is_pinned BOOLEAN DEFAULT FALSE NOT NULL,
+    created_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP WITH TIME ZONE NULL
+);
+
+-- 6. Notice Reads Table (User Read Tracking)
+CREATE TABLE IF NOT EXISTS notice_reads (
+    notice_id INTEGER NOT NULL REFERENCES notices(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    read_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (notice_id, user_id)
+);
+
+-- Indexes for notices and notice reads
+CREATE INDEX IF NOT EXISTS idx_notices_created_at ON notices(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notices_is_pinned ON notices(is_pinned);
+CREATE INDEX IF NOT EXISTS idx_notices_expires_at ON notices(expires_at);
+CREATE INDEX IF NOT EXISTS idx_notice_reads_user_id ON notice_reads(user_id);

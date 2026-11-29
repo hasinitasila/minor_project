@@ -12,6 +12,12 @@ import {
   toggleUserStatus,
   resetUserPassword,
 } from '../controllers/admin.controller.js';
+import {
+  getAdminNotices,
+  createNotice,
+  updateNotice,
+  deleteNotice,
+} from '../controllers/notice.controller.js';
 
 const router = Router();
 
@@ -33,5 +39,11 @@ router.post('/users', createUser);
 router.put('/users/:id', updateUser);
 router.patch('/users/:id/status', toggleUserStatus);
 router.post('/users/:id/reset-password', resetUserPassword);
+
+// Notices (Admin only)
+router.get('/notices', getAdminNotices);
+router.post('/notices', createNotice);
+router.put('/notices/:id', updateNotice);
+router.delete('/notices/:id', deleteNotice);
 
 export default router;

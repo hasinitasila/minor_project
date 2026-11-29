@@ -62,14 +62,15 @@ npm run install:all
 *(Alternatively, install individually: `cd server && npm install`, then `cd ../client && npm install`)*
 
 ### 3. Environment Variables
-The server includes a default `.env` configured for development:
+The server reads configuration from environment variables (see `server/.env.example`):
 ```env
-PORT=5000
-NODE_ENV=development
-CLIENT_URL=http://localhost:5173
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/mygate_db
+PORT=5000                                                          # HTTP and WebSocket port
+NODE_ENV=development                                              # Environment mode (development / production)
+CLIENT_URL=http://localhost:5173                                  # Frontend origin allowed in CORS & Socket.io
+DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require  # PostgreSQL connection URI (Neon SSL supported)
+JWT_SECRET=your_jwt_secret_key_here                               # Secret key for JWT signature
+JWT_EXPIRES_IN=7d                                                  # Expiration time for authentication tokens
 ```
-Adjust `DATABASE_URL` if connecting to a local PostgreSQL instance.
 
 ### 4. Database Setup (Neon PostgreSQL)
 Run the following scripts from root (or within `/server`):

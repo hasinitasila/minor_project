@@ -48,3 +48,6 @@ A visitor and community management system for gated societies (inspired by MyGat
 - Build small, reusable, well-encapsulated components.
 - Mobile-first responsive layout across all views.
 - Ensure every screen accounts for loading, empty, and error states.
+- Never hardcode localhost URLs or ports in code. The client calls the API with relative paths (/api/...) and the socket connects to the same origin; the server reads CLIENT_URL, PORT, DATABASE_URL, JWT_SECRET from environment variables. List every environment variable the project uses in README.md and in server/.env.example.
+- Never run db:reset, db:seed or delete existing data without asking me. Schema changes must be additive and idempotent (CREATE TABLE IF NOT EXISTS, ADD COLUMN IF NOT EXISTS) and also written into schema.sql.
+- In every report, split tests into (A) "Verified by calling the API or sockets directly" and (B) "Needs a manual click-through in the browser" with exact clicks and expected results. Do not mark a UI feature as PASS unless you exercised it through the UI. Before finishing, check that every api.<method> the new client code calls exists in client/src/lib/api.js.
