@@ -21,6 +21,7 @@ import {
   LogOut,
   Bell,
   Pin,
+  MessageSquareWarning,
 } from 'lucide-react';
 
 export const ResidentDashboard = () => {
@@ -43,6 +44,10 @@ export const ResidentDashboard = () => {
   // 2 Most recent notices
   const [recentNotices, setRecentNotices] = useState([]);
   const [loadingNotices, setLoadingNotices] = useState(true);
+
+  // Open complaints count for resident
+  const [openComplaintsCount, setOpenComplaintsCount] = useState(0);
+  const [loadingComplaints, setLoadingComplaints] = useState(true);
 
   useEffect(() => {
     const fetchPassSummary = async () => {
@@ -81,9 +86,21 @@ export const ResidentDashboard = () => {
       }
     };
 
+    const fetchComplaintsCount = async () => {
+      try {
+        const data = await api.get('/api/complaints?pageSize=1');
+        setOpenComplaintsCount(data.counts?.open || 0);
+      } catch (err) {
+        console.error('Error fetching complaints summary:', err);
+      } finally {
+        setLoadingComplaints(false);
+      }
+    };
+
     fetchPassSummary();
     fetchLatestVisits();
     fetchRecentNotices();
+    fetchComplaintsCount();
   }, []);
 
   const flatLabel = user?.block && user?.number ? `${user.block} - ${user.number}` : 'Unassigned Flat';
@@ -187,7 +204,7 @@ export const ResidentDashboard = () => {
       </div>
 
       {/* Quick Resident Stats & Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Active Passes Summary */}
         <Card className="p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
@@ -229,6 +246,25 @@ export const ResidentDashboard = () => {
             <p className="text-xs text-slate-500 mt-1">Across all visitor categories</p>
           </div>
         </Card>
+
+        {/* Open Complaints Summary */}
+        <Link to="/resident/complaints" className="block group">
+          <Card className="p-5 flex flex-col justify-between h-full group-hover:border-amber-400 group-hover:shadow-card transition-all">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-amber-700">Open Tickets</span>
+              <MessageSquareWarning className="w-4 h-4 text-amber-500" />
+            </div>
+            <div className="mt-4">
+              <div className="text-2xl font-bold text-amber-600">
+                {loadingComplaints ? '—' : openComplaintsCount}
+              </div>
+              <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
+                <span>Active complaints</span>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-transform" />
+              </p>
+            </div>
+          </Card>
+        </Link>
       </div>
 
       {/* Society Notices (Top 2 recent notices) */}

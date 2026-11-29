@@ -4,6 +4,7 @@ import { ToastProvider } from './components/ui/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { NoticeProvider } from './context/NoticeContext';
+import { ComplaintProvider } from './context/ComplaintContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 
@@ -14,11 +15,13 @@ import FlatsPage from './pages/admin/FlatsPage';
 import PeoplePage from './pages/admin/PeoplePage';
 import AdminHistoryPage from './pages/admin/AdminHistoryPage';
 import AdminNoticesPage from './pages/admin/AdminNoticesPage';
+import AdminComplaintsPage from './pages/admin/AdminComplaintsPage';
 
 import ResidentDashboard from './pages/dashboards/ResidentDashboard';
 import InviteVisitorPage from './pages/resident/InviteVisitorPage';
 import MyPassesPage from './pages/resident/MyPassesPage';
 import ResidentHistoryPage from './pages/resident/ResidentHistoryPage';
+import ResidentComplaintsPage from './pages/resident/ResidentComplaintsPage';
 
 import GuardDashboard from './pages/dashboards/GuardDashboard';
 import InsideNowPage from './pages/guard/InsideNowPage';
@@ -37,7 +40,8 @@ export function App() {
         <SocketProvider>
           <ToastProvider>
             <NoticeProvider>
-              <Routes>
+              <ComplaintProvider>
+                <Routes>
                 {/* Public Login Route */}
                 <Route path="/login" element={<LoginPage />} />
 
@@ -102,6 +106,16 @@ export function App() {
                     </ProtectedRoute>
                   }
                 />
+                <Route
+                  path="/admin/complaints"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AppShell>
+                        <AdminComplaintsPage />
+                      </AppShell>
+                    </ProtectedRoute>
+                  }
+                />
 
                 {/* Resident Protected Routes */}
                 <Route
@@ -150,6 +164,16 @@ export function App() {
                     <ProtectedRoute allowedRoles={['resident']}>
                       <AppShell>
                         <NoticeListPage />
+                      </AppShell>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/resident/complaints"
+                  element={
+                    <ProtectedRoute allowedRoles={['resident']}>
+                      <AppShell>
+                        <ResidentComplaintsPage />
                       </AppShell>
                     </ProtectedRoute>
                   }
@@ -220,6 +244,7 @@ export function App() {
                 {/* Catch-all fallback */}
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
+              </ComplaintProvider>
             </NoticeProvider>
           </ToastProvider>
         </SocketProvider>

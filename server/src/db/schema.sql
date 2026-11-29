@@ -96,3 +96,37 @@ CREATE INDEX IF NOT EXISTS idx_notices_created_at ON notices(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_notices_is_pinned ON notices(is_pinned);
 CREATE INDEX IF NOT EXISTS idx_notices_expires_at ON notices(expires_at);
 CREATE INDEX IF NOT EXISTS idx_notice_reads_user_id ON notice_reads(user_id);
+
+-- 7. Complaints Table
+CREATE TABLE IF NOT EXISTS complaints (
+    id SERIAL PRIMARY KEY,
+    flat_id INTEGER NOT NULL REFERENCES flats(id) ON DELETE CASCADE,
+    raised_by INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(120) NOT NULL,
+    description TEXT NOT NULL,
+    category VARCHAR(30) NOT NULL CHECK (category IN ('plumbing', 'electrical', 'lift', 'security', 'cleaning', 'parking', 'noise', 'other')),
+    priority VARCHAR(20) NOT NULL CHECK (priority IN ('low', 'medium', 'high')),
+    status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'resolved', 'closed')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP WITH TIME ZONE
+);
+
+-- 8. Complaint Updates Table (Timeline of comments and status changes)
+CREATE TABLE IF NOT EXISTS complaint_updates (
+    id SERIAL PRIMARY KEY,
+    complaint_id INTEGER NOT NULL REFERENCES complaints(id) ON DELETE CASCADE,
+    author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind VARCHAR(20) NOT NULL CHECK (kind IN ('comment', 'status_change')),
+    old_status VARCHAR(20) CHECK (old_status IS NULL OR old_status IN ('open', 'in_progress', 'resolved', 'closed')),
+    new_status VARCHAR(20) CHECK (new_status IS NULL OR new_status IN ('open', 'in_progress', 'resolved', 'closed')),
+    message TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Indexes for complaints and complaint updates
+CREATE INDEX IF NOT EXISTS idx_complaints_status ON complaints(status);
+CREATE INDEX IF NOT EXISTS idx_complaints_raised_by ON complaints(raised_by);
+CREATE INDEX IF NOT EXISTS idx_complaints_flat_id ON complaints(flat_id);
+CREATE INDEX IF NOT EXISTS idx_complaint_updates_complaint_id ON complaint_updates(complaint_id);
+

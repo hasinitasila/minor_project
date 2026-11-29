@@ -18,6 +18,7 @@ import {
   Calendar,
   ArrowRight,
   User,
+  MessageSquareWarning,
 } from 'lucide-react';
 
 export const AdminDashboard = () => {
@@ -124,8 +125,8 @@ export const AdminDashboard = () => {
 
       {/* Real Live Stats Grid from /api/admin/stats */}
       {statsLoading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {[...Array(5)].map((_, i) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {[...Array(6)].map((_, i) => (
             <Card key={i} className="p-5 animate-pulse">
               <div className="h-4 bg-slate-200 rounded w-1/2 mb-4"></div>
               <div className="h-8 bg-slate-200 rounded w-1/3 mb-2"></div>
@@ -149,7 +150,7 @@ export const AdminDashboard = () => {
           </div>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {/* Total Flats */}
           <Card className="p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between">
@@ -170,7 +171,7 @@ export const AdminDashboard = () => {
             </div>
             <div className="mt-4">
               <div className="text-2xl font-bold text-teal-deep">{stats?.totalResidents ?? 0}</div>
-              <p className="text-xs text-slate-500 mt-1">Registered flat occupants</p>
+              <p className="text-xs text-slate-500 mt-1">Registered occupants</p>
             </div>
           </Card>
 
@@ -182,14 +183,14 @@ export const AdminDashboard = () => {
             </div>
             <div className="mt-4">
               <div className="text-2xl font-bold text-teal-deep">{stats?.totalGuards ?? 0}</div>
-              <p className="text-xs text-slate-500 mt-1">Security desk personnel</p>
+              <p className="text-xs text-slate-500 mt-1">Security personnel</p>
             </div>
           </Card>
 
           {/* Visitors Today (IST) */}
           <Card className="p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Visitors Today</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Visitors</span>
               <Calendar className="w-4 h-4 text-emerald-600" />
             </div>
             <div className="mt-4">
@@ -201,14 +202,31 @@ export const AdminDashboard = () => {
           {/* Currently Inside */}
           <Card className="p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Inside Now</span>
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Inside</span>
               <LogIn className="w-4 h-4 text-accent" />
             </div>
             <div className="mt-4">
               <div className="text-2xl font-bold text-teal-deep">{stats?.currentlyInside ?? 0}</div>
-              <p className="text-xs text-slate-500 mt-1">Active visitors on campus</p>
+              <p className="text-xs text-slate-500 mt-1">Active on campus</p>
             </div>
           </Card>
+
+          {/* Open Complaints */}
+          <Link to="/admin/complaints" className="block group">
+            <Card className="p-5 flex flex-col justify-between h-full group-hover:border-amber-400 group-hover:shadow-card transition-all">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider group-hover:text-amber-700">Open Tickets</span>
+                <MessageSquareWarning className="w-4 h-4 text-amber-500" />
+              </div>
+              <div className="mt-4">
+                <div className="text-2xl font-bold text-amber-600">{stats?.openComplaints ?? 0}</div>
+                <p className="text-xs text-slate-500 mt-1 flex items-center justify-between">
+                  <span>Open complaints</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-transform" />
+                </p>
+              </div>
+            </Card>
+          </Link>
         </div>
       )}
 

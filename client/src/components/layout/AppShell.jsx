@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useNotices } from '../../context/NoticeContext';
+import { useComplaints } from '../../context/ComplaintContext';
 import { ResidentWalkinModal } from '../resident/ResidentWalkinModal';
 import { EmergencyBanner } from '../notices/EmergencyBanner';
 import {
@@ -22,6 +23,7 @@ import {
   Shield,
   Radio,
   Bell,
+  MessageSquareWarning,
 } from 'lucide-react';
 
 const roleNavConfigs = {
@@ -31,6 +33,7 @@ const roleNavConfigs = {
     { label: 'People', path: '/admin/people', icon: Users },
     { label: 'Visit History', path: '/admin/history', icon: History },
     { label: 'Notices', path: '/admin/notices', icon: Bell },
+    { label: 'Complaints', path: '/admin/complaints', icon: MessageSquareWarning },
   ],
   resident: [
     { label: 'Home', path: '/resident', icon: Home },
@@ -38,6 +41,7 @@ const roleNavConfigs = {
     { label: 'My Passes', path: '/resident/passes', icon: KeyRound },
     { label: 'Visit History', path: '/resident/history', icon: History },
     { label: 'Notices', path: '/resident/notices', icon: Bell },
+    { label: 'Complaints', path: '/resident/complaints', icon: MessageSquareWarning },
   ],
   guard: [
     { label: 'Gate', path: '/guard', icon: ShieldCheck },
@@ -52,6 +56,7 @@ export const AppShell = ({ children }) => {
   const { user, logout } = useAuth();
   const { isConnected, isReconnecting } = useSocket();
   const { unreadCount } = useNotices();
+  const { adminOpenCount } = useComplaints();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -151,6 +156,10 @@ export const AppShell = ({ children }) => {
                   {item.label === 'Notices' && unreadCount > 0 && (user?.role === 'resident' || user?.role === 'guard') ? (
                     <span className="text-[10px] bg-accent text-white px-2 py-0.5 rounded-full font-bold shadow-subtle animate-pulse">
                       {unreadCount}
+                    </span>
+                  ) : item.label === 'Complaints' && adminOpenCount > 0 && user?.role === 'admin' ? (
+                    <span className="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold shadow-subtle animate-pulse">
+                      {adminOpenCount}
                     </span>
                   ) : item.badge ? (
                     <span className="text-[10px] bg-white/10 text-slate-300 px-1.5 py-0.5 rounded-md font-normal">
@@ -262,6 +271,11 @@ export const AppShell = ({ children }) => {
                 {item.label === 'Notices' && unreadCount > 0 && (user?.role === 'resident' || user?.role === 'guard') && (
                   <span className="absolute -top-1.5 -right-2 bg-accent text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
                     {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+                {item.label === 'Complaints' && adminOpenCount > 0 && user?.role === 'admin' && (
+                  <span className="absolute -top-1.5 -right-2 bg-amber-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+                    {adminOpenCount > 9 ? '9+' : adminOpenCount}
                   </span>
                 )}
               </div>

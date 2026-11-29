@@ -65,6 +65,9 @@ export const initSocket = (httpServer) => {
   io.on('connection', (socket) => {
     const { user } = socket;
 
+    // Every authenticated socket joins their personal room
+    socket.join(`user:${user.id}`);
+
     // Join specific rooms based on role
     if (user.role === 'resident') {
       socket.join('residents');
@@ -73,8 +76,9 @@ export const initSocket = (httpServer) => {
       }
     } else if (user.role === 'guard') {
       socket.join('guards');
+    } else if (user.role === 'admin') {
+      socket.join('admins');
     }
-    // Admin does not join any room
 
     socket.on('disconnect', (reason) => {
       // Disconnected cleanly

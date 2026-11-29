@@ -18,6 +18,12 @@ import {
   updateNotice,
   deleteNotice,
 } from '../controllers/notice.controller.js';
+import {
+  getAdminComplaints,
+  getAdminComplaintById,
+  updateAdminComplaintStatus,
+  addAdminComment,
+} from '../controllers/complaint.controller.js';
 
 const router = Router();
 
@@ -45,5 +51,11 @@ router.get('/notices', getAdminNotices);
 router.post('/notices', createNotice);
 router.put('/notices/:id', updateNotice);
 router.delete('/notices/:id', deleteNotice);
+
+// Complaints (Admin only)
+router.get('/complaints', getAdminComplaints);
+router.get('/complaints/:id', getAdminComplaintById);
+router.patch('/complaints/:id/status', updateAdminComplaintStatus);
+router.post('/complaints/:id/comments', addAdminComment);
 
 export default router;

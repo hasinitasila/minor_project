@@ -13,6 +13,7 @@ export const getStats = async (req, res) => {
       guardsRes,
       visitorsTodayRes,
       currentlyInsideRes,
+      openComplaintsRes,
     ] = await Promise.all([
       // Total Flats
       query('SELECT COUNT(*)::int AS count FROM flats'),
@@ -29,6 +30,8 @@ export const getStats = async (req, res) => {
       `),
       // Currently Inside
       query("SELECT COUNT(*)::int AS count FROM visits WHERE status = 'inside'"),
+      // Open Complaints
+      query("SELECT COUNT(*)::int AS count FROM complaints WHERE status = 'open'"),
     ]);
 
     res.status(200).json({
@@ -37,6 +40,7 @@ export const getStats = async (req, res) => {
       totalGuards: guardsRes.rows[0].count,
       visitorsToday: visitorsTodayRes.rows[0].count,
       currentlyInside: currentlyInsideRes.rows[0].count,
+      openComplaints: openComplaintsRes.rows[0].count,
     });
   } catch (err) {
     console.error('[Admin Stats] Error:', err.message);

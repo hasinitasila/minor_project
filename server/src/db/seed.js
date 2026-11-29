@@ -11,7 +11,7 @@ export async function seed() {
     // 1. Clear existing data safely (idempotent)
     console.log('[Seed] Clearing existing table data...');
     await client.query(`
-      TRUNCATE TABLE notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
+      TRUNCATE TABLE complaint_updates, complaints, notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
     `);
 
     // 2. Hash demo password
@@ -848,9 +848,281 @@ export async function seed() {
       );
     }
 
+    // 9. Insert 8 Documented Demo Complaints with Update Timelines
+    console.log('[Seed] Inserting complaints and timeline updates...');
+    const complaintsSeed = [
+      {
+        flat_id: flatRows[0].id,
+        raised_by: residentRows[0].id,
+        title: 'Main bathroom pipe leakage',
+        description: 'Water leaking steadily under the sink cabinet, flooding the bathroom floor.',
+        category: 'plumbing',
+        priority: 'high',
+        status: 'open',
+        created_at: hoursAgo(3),
+        updated_at: hoursAgo(3),
+        resolved_at: null,
+        updates: [],
+      },
+      {
+        flat_id: flatRows[1].id,
+        raised_by: residentRows[1].id,
+        title: 'Frequent corridor circuit breaker trip',
+        description: 'The corridor switchboard trips whenever high-power appliances are turned on.',
+        category: 'electrical',
+        priority: 'medium',
+        status: 'in_progress',
+        created_at: daysAgo(1, 2),
+        updated_at: hoursAgo(6),
+        resolved_at: null,
+        updates: [
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'open',
+            new_status: 'in_progress',
+            message: 'Assigned to resident electrician Mr. Sharma.',
+            created_at: daysAgo(1),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'comment',
+            old_status: null,
+            new_status: null,
+            message: 'Electrician inspected the load; replacing MCB tomorrow morning.',
+            created_at: hoursAgo(6),
+          },
+        ],
+      },
+      {
+        flat_id: flatRows[2].id,
+        raised_by: residentRows[2].id,
+        title: 'Passenger Lift B1 stopping between 3rd and 4th floors',
+        description: 'Lift jerked and stopped for 2 minutes before opening doors. Needs urgent inspection.',
+        category: 'lift',
+        priority: 'high',
+        status: 'resolved',
+        created_at: daysAgo(3),
+        updated_at: hoursAgo(18),
+        resolved_at: daysAgo(1),
+        updates: [
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'open',
+            new_status: 'in_progress',
+            message: 'Emergency maintenance team dispatched.',
+            created_at: daysAgo(2, 20),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'comment',
+            old_status: null,
+            new_status: null,
+            message: 'Replaced faulty leveling sensor on 3rd floor.',
+            created_at: daysAgo(1, 4),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'in_progress',
+            new_status: 'resolved',
+            message: 'Lift tested and certified safe for operation.',
+            created_at: daysAgo(1),
+          },
+          {
+            author_id: residentRows[2].id,
+            kind: 'comment',
+            old_status: null,
+            new_status: null,
+            message: 'Thank you for the quick fix! Working smoothly now.',
+            created_at: hoursAgo(18),
+          },
+        ],
+      },
+      {
+        flat_id: flatRows[3].id,
+        raised_by: residentRows[3].id,
+        title: 'CCTV camera blind spot near basement parking slot 12',
+        description: 'The pillar obstructs the camera angle covering parking bay 12.',
+        category: 'security',
+        priority: 'low',
+        status: 'closed',
+        created_at: daysAgo(7),
+        updated_at: daysAgo(3),
+        resolved_at: daysAgo(4),
+        updates: [
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'open',
+            new_status: 'in_progress',
+            message: 'Security vendor will adjust camera mounting bracket.',
+            created_at: daysAgo(6),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'in_progress',
+            new_status: 'resolved',
+            message: 'Camera adjusted to cover bay 12 completely.',
+            created_at: daysAgo(4),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'resolved',
+            new_status: 'closed',
+            message: 'Closed following resident confirmation.',
+            created_at: daysAgo(3),
+          },
+        ],
+      },
+      {
+        flat_id: flatRows[4].id,
+        raised_by: residentRows[4].id,
+        title: 'Garbage chute blockage on 2nd floor',
+        description: 'Chute door jammed with oversized cartons; foul smell entering lobby.',
+        category: 'cleaning',
+        priority: 'medium',
+        status: 'open',
+        created_at: hoursAgo(5),
+        updated_at: hoursAgo(5),
+        resolved_at: null,
+        updates: [],
+      },
+      {
+        flat_id: flatRows[0].id,
+        raised_by: residentRows[0].id,
+        title: 'Unidentified vehicle parked in assigned slot A-101',
+        description: 'A silver sedan (DL 04 AB 9821) has been parked in my designated spot since yesterday.',
+        category: 'parking',
+        priority: 'low',
+        status: 'in_progress',
+        created_at: daysAgo(2),
+        updated_at: hoursAgo(8),
+        resolved_at: null,
+        updates: [
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'open',
+            new_status: 'in_progress',
+            message: 'Guard team checking visitor logs for vehicle owner.',
+            created_at: daysAgo(1, 10),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'comment',
+            old_status: null,
+            new_status: null,
+            message: 'Owner contacted, visitor of Flat 204. Moving vehicle by 1 PM.',
+            created_at: hoursAgo(8),
+          },
+        ],
+      },
+      {
+        flat_id: flatRows[5].id,
+        raised_by: residentRows[5].id,
+        title: 'Loud construction noise late at night',
+        description: 'Hammering and drilling sounds coming from floor above past 11:30 PM.',
+        category: 'noise',
+        priority: 'medium',
+        status: 'resolved',
+        created_at: daysAgo(4),
+        updated_at: daysAgo(3),
+        resolved_at: daysAgo(3),
+        updates: [
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'open',
+            new_status: 'in_progress',
+            message: 'Night security dispatched to stop work.',
+            created_at: daysAgo(4, 1),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'in_progress',
+            new_status: 'resolved',
+            message: 'Work halted; contractor penalized as per society quiet hours policy.',
+            created_at: daysAgo(3),
+          },
+        ],
+      },
+      {
+        flat_id: flatRows[1].id,
+        raised_by: residentRows[1].id,
+        title: 'Gym treadmill display error code E-02',
+        description: 'Treadmill #2 motor stops after 3 minutes and shows error code E-02.',
+        category: 'other',
+        priority: 'low',
+        status: 'closed',
+        created_at: daysAgo(10),
+        updated_at: daysAgo(7),
+        resolved_at: daysAgo(8),
+        updates: [
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'open',
+            new_status: 'in_progress',
+            message: 'Gym equipment technician scheduled for Monday.',
+            created_at: daysAgo(9),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'in_progress',
+            new_status: 'resolved',
+            message: 'Motor belt replaced and calibrated.',
+            created_at: daysAgo(8),
+          },
+          {
+            author_id: adminUser.id,
+            kind: 'status_change',
+            old_status: 'resolved',
+            new_status: 'closed',
+            message: 'Tested and closed.',
+            created_at: daysAgo(7),
+          },
+        ],
+      },
+    ];
+
+    for (const c of complaintsSeed) {
+      const cRes = await client.query(
+        `INSERT INTO complaints (flat_id, raised_by, title, description, category, priority, status, created_at, updated_at, resolved_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id`,
+        [
+          c.flat_id,
+          c.raised_by,
+          c.title,
+          c.description,
+          c.category,
+          c.priority,
+          c.status,
+          c.created_at,
+          c.updated_at,
+          c.resolved_at,
+        ]
+      );
+      const complaintId = cRes.rows[0].id;
+
+      for (const u of c.updates) {
+        await client.query(
+          `INSERT INTO complaint_updates (complaint_id, author_id, kind, old_status, new_status, message, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [complaintId, u.author_id, u.kind, u.old_status, u.new_status, u.message, u.created_at]
+        );
+      }
+    }
+
     await client.query('COMMIT');
     console.log('[Seed] Seeding completed successfully!');
-    console.log(`[Seed] Created: 6 flats, 9 users, 6 passes, ${visitsData.length} visits, ${noticesData.length} notices.`);
+    console.log(`[Seed] Created: 6 flats, 9 users, 6 passes, ${visitsData.length} visits, ${noticesData.length} notices, ${complaintsSeed.length} complaints.`);
   } catch (err) {
     await client.query('ROLLBACK');
     console.error('[Seed] Seeding failed:', err.message);
