@@ -11,7 +11,7 @@ export async function seed() {
     // 1. Clear existing data safely (idempotent)
     console.log('[Seed] Clearing existing table data...');
     await client.query(`
-      TRUNCATE TABLE complaint_updates, complaints, notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
+      TRUNCATE TABLE push_subscriptions, complaint_updates, complaints, notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
     `);
 
     // 2. Hash demo password

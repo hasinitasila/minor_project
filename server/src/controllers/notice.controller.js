@@ -1,5 +1,6 @@
 import { query } from '../db/index.js';
 import { getIO } from '../socket.js';
+import { sendToRole } from '../services/push.js';
 
 const VALID_CATEGORIES = ['general', 'maintenance', 'event', 'emergency'];
 
@@ -104,6 +105,29 @@ export const createNotice = async (req, res) => {
       console.error('[Notice Controller] Realtime emit error:', socketErr.message);
     }
 
+    // Trigger 3 (fire and forget): Emergency notice created -> notify active residents and guards
+    if (notice.category === 'emergency') {
+      sendToRole('resident', {
+        title: `Emergency: ${notice.title}`,
+        body: notice.body.slice(0, 200),
+        requireInteraction: true,
+        url: '/resident/notices',
+        kind: 'emergency',
+      }).catch((err) => {
+        console.error('[Notice Controller] Resident push error:', err.message);
+      });
+
+      sendToRole('guard', {
+        title: `Emergency: ${notice.title}`,
+        body: notice.body.slice(0, 200),
+        requireInteraction: true,
+        url: '/guard/notices',
+        kind: 'emergency',
+      }).catch((err) => {
+        console.error('[Notice Controller] Guard push error:', err.message);
+      });
+    }
+
     res.status(201).json({
       success: true,
       message: 'Notice published successfully.',
@@ -170,6 +194,29 @@ export const updateNotice = async (req, res) => {
       io.to('residents').to('guards').emit('notice:updated', payload);
     } catch (socketErr) {
       console.error('[Notice Controller] Realtime emit error:', socketErr.message);
+    }
+
+    // Trigger 3 (fire and forget): Emergency notice edited into emergency category -> notify active residents and guards
+    if (updatedNotice.category === 'emergency') {
+      sendToRole('resident', {
+        title: `Emergency: ${updatedNotice.title}`,
+        body: updatedNotice.body.slice(0, 200),
+        requireInteraction: true,
+        url: '/resident/notices',
+        kind: 'emergency',
+      }).catch((err) => {
+        console.error('[Notice Controller] Resident push error:', err.message);
+      });
+
+      sendToRole('guard', {
+        title: `Emergency: ${updatedNotice.title}`,
+        body: updatedNotice.body.slice(0, 200),
+        requireInteraction: true,
+        url: '/guard/notices',
+        kind: 'emergency',
+      }).catch((err) => {
+        console.error('[Notice Controller] Guard push error:', err.message);
+      });
     }
 
     res.status(200).json({

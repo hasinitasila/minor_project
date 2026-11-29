@@ -1,6 +1,7 @@
 import rateLimit from 'express-rate-limit';
 import { query } from '../db/index.js';
 import { getIO } from '../socket.js';
+import { sendToUsers, sendToRole } from '../services/push.js';
 
 const VALID_CATEGORIES = [
   'plumbing',
@@ -123,6 +124,17 @@ export const createComplaint = async (req, res, next) => {
     } catch (err) {
       console.error('[Socket] Failed to emit complaint:new:', err.message);
     }
+
+    // Trigger 5 (fire and forget): New complaint -> notify all admins
+    sendToRole('admin', {
+      title: 'New complaint',
+      body: `${cleanTitle} (Flat ${flat.block}-${flat.number}) - ${priority.toUpperCase()} priority`,
+      tag: `complaint-${complaint.id}`,
+      url: '/admin/complaints',
+      kind: 'complaint',
+    }).catch((err) => {
+      console.error('[Complaint Controller] Error dispatching admin push notification:', err.message);
+    });
 
     return res.status(201).json({
       success: true,
@@ -642,6 +654,17 @@ export const updateAdminComplaintStatus = async (req, res, next) => {
       console.error('[Socket] Failed to emit complaint:updated:', err.message);
     }
 
+    // Trigger 4 (fire and forget): Complaint status change -> notify resident who raised it
+    sendToUsers([complaint.raised_by], {
+      title: 'Complaint update',
+      body: `${complaint.title}: Status changed to ${status}`,
+      tag: `complaint-${complaintId}`,
+      url: '/resident/complaints',
+      kind: 'complaint',
+    }).catch((err) => {
+      console.error('[Complaint Controller] Error dispatching resident status push:', err.message);
+    });
+
     return res.json({
       success: true,
       message: `Complaint status updated to '${status}'.`,
@@ -717,6 +740,17 @@ export const addAdminComment = async (req, res, next) => {
     } catch (err) {
       console.error('[Socket] Failed to emit complaint:updated:', err.message);
     }
+
+    // Trigger 4 (fire and forget): Admin comment -> notify resident who raised it
+    sendToUsers([complaint.raised_by], {
+      title: 'Complaint update',
+      body: `${complaint.title}: New comment`,
+      tag: `complaint-${complaintId}`,
+      url: '/resident/complaints',
+      kind: 'complaint',
+    }).catch((err) => {
+      console.error('[Complaint Controller] Error dispatching resident comment push:', err.message);
+    });
 
     return res.status(201).json({
       success: true,

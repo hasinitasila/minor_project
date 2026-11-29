@@ -1,5 +1,6 @@
 import { pool, query } from '../db/index.js';
 import { getIO } from '../socket.js';
+import { sendToFlat, sendToUsers } from '../services/push.js';
 
 // Helper to format timestamps nicely in IST
 const formatISTTime = (isoString) => {
@@ -243,6 +244,18 @@ export const logEntry = async (req, res) => {
 
     const visit = insertVisitRes.rows[0];
 
+    // Trigger 2 (fire and forget): Notify resident who created the pass that their guest has arrived
+    const arrivalTimeIST = formatISTTime(visit.entry_time);
+    sendToUsers([pass.resident_id], {
+      title: 'Your guest has arrived',
+      body: `${pass.visitor_name} entered at ${arrivalTimeIST}`,
+      tag: `arrival-${visit.id}`,
+      url: '/resident/history',
+      kind: 'arrival',
+    }).catch((err) => {
+      console.error('[Gate Controller] Error dispatching arrival push notification:', err.message);
+    });
+
     return res.status(200).json({
       success: true,
       message: `Entry allowed for ${pass.visitor_name} to Flat ${pass.block} - ${pass.flat_number}.`,
@@ -405,6 +418,25 @@ export const createWalkin = async (req, res) => {
     } catch (socketErr) {
       console.error('[Gate Controller] Socket emit error on walkin request:', socketErr.message);
     }
+
+    // Trigger 1 (fire and forget): Notify all active residents of that flat
+    sendToFlat(
+      targetFlat.id,
+      {
+        title: 'Visitor at the gate',
+        body: `${cleanName} (${cleanPurpose}) is waiting for your approval`,
+        tag: `walkin-${visit.id}`,
+        url: '/resident',
+        requireInteraction: true,
+        kind: 'walkin',
+      },
+      {
+        TTL: 60,
+        urgency: 'high',
+      }
+    ).catch((err) => {
+      console.error('[Gate Controller] Error dispatching walkin push notification:', err.message);
+    });
 
     res.status(201).json({
       success: true,
