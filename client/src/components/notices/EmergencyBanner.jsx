@@ -17,7 +17,7 @@ export const EmergencyBanner = () => {
     : '/resident/notices';
 
   return (
-    <div className="bg-rose-600 text-white px-4 py-2.5 shadow-md sticky top-0 z-50 animate-fade-in border-b border-rose-700">
+    <div className="bg-rose-600 text-white px-4 py-2.5 shadow-md sticky top-0 z-50 animate-fade-in border-b border-rose-700 shrink-0">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 text-xs sm:text-sm">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-6 h-6 rounded-md bg-white/20 flex items-center justify-center shrink-0 animate-pulse">

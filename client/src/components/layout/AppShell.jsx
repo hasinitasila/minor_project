@@ -87,13 +87,13 @@ export const AppShell = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-teal-deep">
+    <div className="h-screen h-[100dvh] flex flex-col bg-canvas text-teal-deep overflow-hidden">
       {/* Top Persistent Emergency Banner */}
       <EmergencyBanner />
 
-      <div className="flex-1 flex flex-col md:flex-row">
-        {/* Desktop Sidebar (Side Ribbon #52366F) */}
-        <aside className="hidden md:flex md:w-64 flex-col bg-[#52366F] text-slate-100 p-5 shrink-0 select-none justify-between border-r border-[#432b5c]">
+      <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+        {/* Desktop Sidebar (Side Ribbon #52366F) - Fixed & Always Visible */}
+        <aside className="hidden md:flex md:w-64 flex-col bg-[#52366F] text-slate-100 p-5 shrink-0 select-none justify-between border-r border-[#432b5c] h-full overflow-y-auto">
         <div className="flex flex-col gap-6">
           {/* Brand header */}
           <div className="flex items-center justify-between px-2 pt-1">
@@ -214,7 +214,7 @@ export const AppShell = ({ children }) => {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#52366F] text-white sticky top-0 z-30 shadow-sm border-b border-[#432b5c]">
+      <header className="md:hidden shrink-0 flex items-center justify-between px-4 py-3 bg-[#52366F] text-white shadow-sm border-b border-[#432b5c]">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-white">
             <ShieldCheck className="w-4 h-4" />
@@ -264,8 +264,8 @@ export const AppShell = ({ children }) => {
       {/* Real-time resident walk-in approval popups */}
       <ResidentWalkinModal />
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
+      {/* Main Content Area - Scrollable */}
+      <main className="flex-1 flex flex-col min-w-0 h-full overflow-y-auto pb-20 md:pb-8">
         <div className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
           {children}
         </div>
