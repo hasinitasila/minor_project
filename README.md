@@ -70,6 +70,9 @@ CLIENT_URL=http://localhost:5173                                  # Frontend ori
 DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require  # PostgreSQL connection URI (Neon SSL supported)
 JWT_SECRET=your_jwt_secret_key_here                               # Secret key for JWT signature
 JWT_EXPIRES_IN=7d                                                  # Expiration time for authentication tokens
+VAPID_PUBLIC_KEY=your_vapid_public_key_here                       # Public VAPID key for Web Push
+VAPID_PRIVATE_KEY=your_vapid_private_key_here                     # Private VAPID key for Web Push
+VAPID_SUBJECT=mailto:admin@example.com                             # Contact URI or mailto for VAPID push service
 ```
 
 ### 4. Database Setup (Neon PostgreSQL)

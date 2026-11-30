@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../lib/api';
+import { syncPushOnLogin, unsubscribeOnLogout } from '../lib/pushNotifications';
 
 const AuthContext = createContext(null);
 
@@ -67,6 +68,12 @@ export const AuthProvider = ({ children }) => {
         localStorage.setItem('user', JSON.stringify(data.user));
         setToken(data.token);
         setUser(data.user);
+
+        // Silently re-register push subscription for newly logged-in user if permission granted
+        syncPushOnLogin().catch((err) => {
+          console.warn('[AuthContext] Push sync on login:', err);
+        });
+
         return data.user;
       }
       throw new Error('Invalid login response from server');
@@ -75,7 +82,14 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    // Shared devices: Unsubscribe this device before clearing token
+    try {
+      await unsubscribeOnLogout();
+    } catch (err) {
+      console.warn('[AuthContext] Unsubscribe on logout error:', err);
+    }
+
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);

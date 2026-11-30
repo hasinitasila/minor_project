@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -6,6 +6,7 @@ import { useNotices } from '../../context/NoticeContext';
 import { useComplaints } from '../../context/ComplaintContext';
 import { ResidentWalkinModal } from '../resident/ResidentWalkinModal';
 import { EmergencyBanner } from '../notices/EmergencyBanner';
+import { NotificationSettingsModal } from '../notifications/NotificationSettingsModal';
 import {
   ShieldCheck,
   Activity,
@@ -60,6 +61,8 @@ export const AppShell = ({ children }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
+
   const handleLogout = () => {
     logout();
     navigate('/login', { replace: true });
@@ -89,8 +92,8 @@ export const AppShell = ({ children }) => {
       <EmergencyBanner />
 
       <div className="flex-1 flex flex-col md:flex-row">
-        {/* Desktop Sidebar (Deep Teal #12292E) */}
-        <aside className="hidden md:flex md:w-64 flex-col bg-teal-900 text-slate-100 p-5 shrink-0 select-none justify-between border-r border-teal-950/40">
+        {/* Desktop Sidebar (Side Ribbon #52366F) */}
+        <aside className="hidden md:flex md:w-64 flex-col bg-[#52366F] text-slate-100 p-5 shrink-0 select-none justify-between border-r border-[#432b5c]">
         <div className="flex flex-col gap-6">
           {/* Brand header */}
           <div className="flex items-center justify-between px-2 pt-1">
@@ -192,6 +195,15 @@ export const AppShell = ({ children }) => {
 
           <button
             type="button"
+            onClick={() => setIsNotificationModalOpen(true)}
+            className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs font-medium transition-colors"
+          >
+            <Bell className="w-3.5 h-3.5 text-accent" />
+            <span>Notification Settings</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleLogout}
             className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-xs font-medium transition-colors"
           >
@@ -202,7 +214,7 @@ export const AppShell = ({ children }) => {
       </aside>
 
       {/* Mobile Top Header */}
-      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-teal-900 text-white sticky top-0 z-30 shadow-sm">
+      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#52366F] text-white sticky top-0 z-30 shadow-sm border-b border-[#432b5c]">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-white">
             <ShieldCheck className="w-4 h-4" />
@@ -231,6 +243,14 @@ export const AppShell = ({ children }) => {
               <span>{isConnected ? 'Live' : 'Sync'}</span>
             </div>
           )}
+          <button
+            type="button"
+            onClick={() => setIsNotificationModalOpen(true)}
+            className="p-1.5 rounded-lg bg-white/10 text-slate-300 hover:text-white"
+            title="Notification Settings"
+          >
+            <Bell className="w-4 h-4" />
+          </button>
           <button
             onClick={handleLogout}
             className="p-1.5 rounded-lg bg-white/10 text-rose-400 hover:text-white"
@@ -285,6 +305,12 @@ export const AppShell = ({ children }) => {
         })}
       </nav>
       </div>
+
+      {/* Device Notification Settings Modal */}
+      <NotificationSettingsModal
+        isOpen={isNotificationModalOpen}
+        onClose={() => setIsNotificationModalOpen(false)}
+      />
     </div>
   );
 };

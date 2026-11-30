@@ -65,7 +65,7 @@ export const LoginPage = () => {
   return (
     <div className="min-h-screen bg-canvas flex flex-col md:flex-row items-stretch justify-center">
       {/* Left / Brand Panel (Deep Teal #12292E) */}
-      <div className="md:w-5/12 lg:w-4/12 bg-teal-900 text-white p-8 md:p-12 flex flex-col justify-between relative overflow-hidden select-none">
+      <div className="md:w-5/12 lg:w-4/12 bg-[#52366F] text-white p-8 md:p-12 flex flex-col justify-between relative overflow-hidden select-none">
         {/* Subtle geometric background accent */}
         <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-accent/10 blur-2xl pointer-events-none" />
         <div className="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-white/5 blur-2xl pointer-events-none" />
@@ -85,7 +85,7 @@ export const LoginPage = () => {
 
           <div className="space-y-4">
             <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
-              Sleek, Secure Gated Living.
+              Secure Gated Living.
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed">
               Real-time gate pass approvals, seamless walk-in verification, and unified community management.

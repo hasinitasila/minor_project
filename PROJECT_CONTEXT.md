@@ -33,7 +33,8 @@ A visitor and community management system for gated societies (inspired by MyGat
 - **Colors**:
   - Background: `#F7F6F2` (soft warm off-white)
   - Card / Surface: `#FFFFFF` with 1px border `#E5E3DC`, 12px border radius (`rounded-xl`), very soft shadows, no gradients.
-  - Sidebar & Primary Headings: Deep teal `#12292E`
+  - Sidebar / Side Ribbon: `#52366F` (formerly deep teal `#12292E`)
+  - Primary Headings & Dark Text: Deep teal `#12292E`
   - Primary Action / Accent: Warm orange `#E8873A` (used sparingly)
   - Status Indicators:
     - Approved: Emerald / Green

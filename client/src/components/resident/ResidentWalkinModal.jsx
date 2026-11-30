@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useToast } from '../ui/Toast';
 import { api } from '../../lib/api';
+import { closePushNotificationByTag } from '../../lib/pushNotifications';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import {
@@ -77,10 +78,12 @@ export const ResidentWalkinModal = () => {
 
     const handleWalkinResolved = (resolvedData) => {
       setQueue((prev) => prev.filter((item) => item.id !== resolvedData.id));
+      closePushNotificationByTag(`walkin-${resolvedData.id}`);
     };
 
     const handleWalkinExpired = (expiredData) => {
       setQueue((prev) => prev.filter((item) => item.id !== expiredData.id));
+      closePushNotificationByTag(`walkin-${expiredData.id}`);
     };
 
     socket.on('walkin:request', handleWalkinRequest);

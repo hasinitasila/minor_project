@@ -4,7 +4,9 @@ import { useAuth } from '../../context/AuthContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { useToast } from '../../components/ui/Toast';
 import { api } from '../../lib/api';
+import { checkPushSupport, subscribeDevice } from '../../lib/pushNotifications';
 import { formatIST } from '../../components/history/VisitHistory';
 import { formatRelativeTime } from '../notices/NoticeListPage';
 import {
@@ -20,6 +22,8 @@ import {
   LogIn,
   LogOut,
   Bell,
+  BellRing,
+  X,
   Pin,
   MessageSquareWarning,
 } from 'lucide-react';
@@ -27,11 +31,56 @@ import {
 export const ResidentDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const toast = useToast();
 
   // Document Title
   useEffect(() => {
     document.title = 'Resident Portal — SmartSociety';
   }, []);
+
+  const [showPushBanner, setShowPushBanner] = useState(false);
+  const [enablingPush, setEnablingPush] = useState(false);
+
+  useEffect(() => {
+    try {
+      const isDismissed = localStorage.getItem('dismissed_push_banner');
+      if (!isDismissed) {
+        const { supported, permission } = checkPushSupport();
+        if (supported && permission !== 'granted') {
+          setShowPushBanner(true);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleDismissPushBanner = () => {
+    try {
+      localStorage.setItem('dismissed_push_banner', 'true');
+    } catch {
+      // ignore storage errors
+    }
+    setShowPushBanner(false);
+  };
+
+  const handleEnablePush = async () => {
+    setEnablingPush(true);
+    try {
+      await subscribeDevice();
+      toast.success('Push notifications are now enabled on this device.', 'Notifications Enabled');
+      try {
+        localStorage.setItem('dismissed_push_banner', 'true');
+      } catch {
+        // ignore
+      }
+      setShowPushBanner(false);
+    } catch (err) {
+      toast.error(err.message || 'Failed to enable notifications.');
+    } finally {
+      setEnablingPush(false);
+    }
+  };
 
   const [activePassCount, setActivePassCount] = useState(0);
   const [totalPassCount, setTotalPassCount] = useState(0);
@@ -158,6 +207,44 @@ export const ResidentDashboard = () => {
         </div>
       </div>
 
+      {/* Dismissible Push Notification Banner */}
+      {showPushBanner && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-teal-900 text-white shadow-subtle border border-teal-800">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-accent text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5 sm:mt-0">
+              <BellRing className="w-5 h-5 animate-pulse" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm text-white">
+                Get alerts when visitors arrive, even when the app is closed
+              </p>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Stay updated with instant gate arrivals and walk-in approval requests on this device.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={handleEnablePush}
+              disabled={enablingPush}
+              isLoading={enablingPush}
+            >
+              Enable
+            </Button>
+            <button
+              type="button"
+              onClick={handleDismissPushBanner}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+              title="Dismiss"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Two Quick Action Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card
@@ -183,7 +270,7 @@ export const ResidentDashboard = () => {
 
         <Card
           hoverable
-          className="p-5 flex items-center justify-between group cursor-pointer border-l-4 border-l-teal-deep"
+          className="p-5 flex items-center justify-between group cursor-pointer border-l-4 border-l-[#52366F]"
           onClick={() => navigate('/resident/passes')}
         >
           <div className="flex items-center gap-3.5">
