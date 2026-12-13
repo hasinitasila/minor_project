@@ -56,6 +56,8 @@ export const LoginPage = () => {
     }
   };
 
+  const showDemoLogins = import.meta.env.VITE_SHOW_DEMO_LOGINS === 'true';
+
   const handleQuickFill = (demoEmail) => {
     setEmail(demoEmail);
     setPassword('demo1234');
@@ -149,7 +151,7 @@ export const LoginPage = () => {
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. resident1@demo.com"
+              placeholder="you@example.com"
               leftIcon={<Mail className="w-4 h-4" />}
             />
 
@@ -193,44 +195,46 @@ export const LoginPage = () => {
             </Button>
           </form>
 
-          {/* Demo Accounts Quick-fill Section */}
-          <div className="p-4 rounded-xl border border-border bg-white shadow-card space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-deep">
-              <KeyRound className="w-3.5 h-3.5 text-accent" />
-              <span>Demo Accounts (Click to Autofill)</span>
-            </div>
-            <p className="text-[11px] text-slate-500">
-              Pre-configured demo users for testing role dashboards and access control:
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('admin@demo.com')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-lg border border-border bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-teal-deep transition-colors text-center"
-              >
-                <span className="text-xs font-bold">Admin</span>
-                <span className="text-[10px] text-slate-500 truncate w-full">admin@demo.com</span>
-              </button>
+          {/* Demo Accounts Quick-fill Section (enabled only when VITE_SHOW_DEMO_LOGINS=true) */}
+          {showDemoLogins && (
+            <div className="p-4 rounded-xl border border-border bg-white shadow-card space-y-3">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-deep">
+                <KeyRound className="w-3.5 h-3.5 text-accent" />
+                <span>Demo Accounts (Click to Autofill)</span>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                Pre-configured demo users for testing role dashboards and access control:
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill('admin@demo.com')}
+                  className="flex flex-col items-center justify-center p-2.5 rounded-lg border border-border bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-teal-deep transition-colors text-center"
+                >
+                  <span className="text-xs font-bold">Admin</span>
+                  <span className="text-[10px] text-slate-500 truncate w-full">admin@demo.com</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleQuickFill('resident1@demo.com')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-lg border border-border bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-teal-deep transition-colors text-center"
-              >
-                <span className="text-xs font-bold">Resident</span>
-                <span className="text-[10px] text-slate-500 truncate w-full">A-101</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill('resident1@demo.com')}
+                  className="flex flex-col items-center justify-center p-2.5 rounded-lg border border-border bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-teal-deep transition-colors text-center"
+                >
+                  <span className="text-xs font-bold">Resident</span>
+                  <span className="text-[10px] text-slate-500 truncate w-full">A-101</span>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleQuickFill('guard1@demo.com')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-lg border border-border bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-teal-deep transition-colors text-center"
-              >
-                <span className="text-xs font-bold">Guard</span>
-                <span className="text-[10px] text-slate-500 truncate w-full">Gate 1</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickFill('guard1@demo.com')}
+                  className="flex flex-col items-center justify-center p-2.5 rounded-lg border border-border bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-teal-deep transition-colors text-center"
+                >
+                  <span className="text-xs font-bold">Guard</span>
+                  <span className="text-[10px] text-slate-500 truncate w-full">Gate 1</span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

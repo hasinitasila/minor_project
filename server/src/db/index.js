@@ -25,7 +25,7 @@ const isSslRequired = Boolean(
 
 export const pool = new Pool({
   connectionString,
-  ssl: isSslRequired ? { rejectUnauthorized: false } : undefined,
+  ssl: isSslRequired ? { rejectUnauthorized: true } : undefined,
 });
 
 pool.on('error', (err) => {

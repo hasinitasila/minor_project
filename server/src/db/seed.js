@@ -14,8 +14,9 @@ export async function seed() {
       TRUNCATE TABLE delivery_rules, push_subscriptions, complaint_updates, complaints, notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
     `);
 
-    // 2. Hash demo password
-    const demoPasswordHash = await bcrypt.hash('demo1234', 10);
+    // 2. Hash demo password (from SEED_PASSWORD env or default)
+    const seedPassword = process.env.SEED_PASSWORD || 'demo1234';
+    const demoPasswordHash = await bcrypt.hash(seedPassword, 10);
 
     // 3. Insert Flats (Block A: 101 to 106)
     console.log('[Seed] Inserting flats...');

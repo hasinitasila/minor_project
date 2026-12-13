@@ -5,7 +5,11 @@ import { query } from './db/index.js';
 let io = null;
 
 export const initSocket = (httpServer) => {
-  const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+  const isProd = process.env.NODE_ENV === 'production';
+  const rawClientUrl = isProd
+    ? process.env.CLIENT_URL
+    : (process.env.CLIENT_URL || 'http://localhost:5173');
+  const CLIENT_URL = rawClientUrl ? rawClientUrl.replace(/\/+$/, '') : undefined;
 
   io = new Server(httpServer, {
     cors: {
@@ -13,6 +17,7 @@ export const initSocket = (httpServer) => {
       credentials: true,
       methods: ['GET', 'POST'],
     },
+    transports: ['websocket', 'polling'],
     pingTimeout: 20000,
     pingInterval: 10000,
   });

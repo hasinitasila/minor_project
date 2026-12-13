@@ -15,7 +15,11 @@
     "db:seed": "npm run db:seed --workspace=server",
     "db:reset": "npm run db:reset --workspace=server",
     "install:all": "npm install",
-    "build": "npm run build --workspace=client"
+    "build": "npm install --include=dev --workspace=client && npm run build --workspace=client",
+    "start": "npm run start --workspace=server"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

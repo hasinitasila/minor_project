@@ -64,19 +64,23 @@ npm run install:all
 ### 3. Environment Variables
 The server reads configuration from environment variables (see `server/.env.example`):
 ```env
-PORT=5000                                                          # HTTP and WebSocket port
 NODE_ENV=development                                              # Environment mode (development / production)
-CLIENT_URL=http://localhost:5173                                  # Frontend origin allowed in CORS & Socket.io
-DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require  # PostgreSQL connection URI (Neon SSL supported)
-JWT_SECRET=your_jwt_secret_key_here                               # Secret key for JWT signature
-JWT_EXPIRES_IN=7d                                                  # Expiration time for authentication tokens
+PORT=5000                                                         # HTTP and WebSocket port (bound to 0.0.0.0)
+CLIENT_URL=http://localhost:5173                                  # Public app origin allowed in CORS & Socket.io (required in production)
+DATABASE_URL=postgresql://user:pass@host:5432/db?sslmode=require  # PostgreSQL connection URI (required in production; Neon SSL verified)
+JWT_SECRET=replace_with_at_least_32_character_random_secret       # JWT signing key (required, >=32 chars in production)
+JWT_EXPIRES_IN=7d                                                 # Expiration time for authentication tokens
 VAPID_PUBLIC_KEY=your_vapid_public_key_here                       # Public VAPID key for Web Push
 VAPID_PRIVATE_KEY=your_vapid_private_key_here                     # Private VAPID key for Web Push
-VAPID_SUBJECT=mailto:admin@example.com                             # Contact URI or mailto for VAPID push service
+VAPID_SUBJECT=mailto:admin@example.com                            # Contact URI or mailto for VAPID push service
 LLM_PROVIDER=gemini                                               # Hosted LLM provider for the in-app help assistant (default: gemini)
 LLM_API_KEY=your_llm_api_key_here                                 # Server-side API key for the LLM provider (never exposed to client)
 LLM_MODEL=gemini-2.5-flash                                        # Model identifier for the configured LLM provider
+SEED_PASSWORD=demo1234                                            # Password used by db:seed for demo accounts (defaults to demo1234)
 ```
+
+Optional client build-time flag:
+- `VITE_SHOW_DEMO_LOGINS=true` — shows the "Demo Accounts" quick-fill buttons on `/login` when building the React client (default off when unset).
 
 ### 4. Database Setup (Neon PostgreSQL)
 Run the following scripts from root (or within `/server`):
@@ -215,3 +219,9 @@ SocietyHub includes a read-only in-app help assistant (`POST /api/chat`) powered
 - **Admins**: your name, live society stats (flats, residents, guards, visitors today, inside now, open complaints), and the 3 most recent complaints (title and status).
 
 These summaries are sent directly from the Express server to the configured external LLM provider over HTTPS. Phone numbers, email addresses, passwords, and authentication tokens are **never** included in the summary, the LLM key never leaves the server, and chat messages are kept only in browser memory for the active session without being logged or saved to the database.
+
+---
+
+## 🚀 Production Deployment (Render)
+
+SocietyHub deploys as a single Web Service (`NODE_ENV=production`) where Express serves the built React app alongside `/api/*` and `/socket.io/*`. See [DEPLOY.md](./DEPLOY.md) for Render configuration, environment variables, and local production smoke-testing steps.
