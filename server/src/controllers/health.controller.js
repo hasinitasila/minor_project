@@ -28,7 +28,7 @@ export const getHealth = async (req, res) => {
 
   const healthData = {
     status: isHealthy ? 'healthy' : 'degraded',
-    system: 'Smart Society Management System API',
+    system: 'SocietyHub API',
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',

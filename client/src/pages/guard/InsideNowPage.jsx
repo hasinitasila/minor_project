@@ -26,7 +26,7 @@ export const InsideNowPage = () => {
   const [exitingId, setExitingId] = useState(null);
 
   useEffect(() => {
-    document.title = 'Visitors Inside Now — SmartSociety';
+    document.title = 'Visitors Inside Now — SocietyHub';
   }, []);
 
   // Fetch visitors currently inside

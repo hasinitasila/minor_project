@@ -106,7 +106,7 @@ export const HealthPage = () => {
           </div>
           <h3 className="text-base font-semibold text-teal-deep">No Records Found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-5">
-            This is an example of an empty state screen. Screens across Smart Society feature structured empty, loading, and error states.
+            This is an example of an empty state screen. Screens across SocietyHub feature structured empty, loading, and error states.
           </p>
           <Button variant="outline" size="sm" onClick={() => setActiveTab('health')}>
             Return to Health Monitor
@@ -155,7 +155,7 @@ export const HealthPage = () => {
                 <span>Express 4.x</span>
               </div>
               <p className="text-xs text-slate-500 mt-1 truncate">
-                {healthData?.system || 'Smart Society Management API'}
+                {healthData?.system || 'SocietyHub API'}
               </p>
             </div>
           </Card>

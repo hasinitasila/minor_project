@@ -50,7 +50,7 @@ export const PeoplePage = () => {
   const [role, setRole] = useState('resident');
 
   useEffect(() => {
-    document.title = 'People & Residents — SmartSociety';
+    document.title = 'People & Residents — SocietyHub';
   }, []);
   const [flatId, setFlatId] = useState('');
   const [password, setPassword] = useState('');

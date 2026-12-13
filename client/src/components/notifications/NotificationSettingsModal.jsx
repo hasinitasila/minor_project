@@ -3,10 +3,10 @@ import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
 import {
-  checkPushSupport,
-  getDeviceSubscription,
+  getPushDiagnostics,
   subscribeDevice,
   unsubscribeDevice,
+  reRegisterDevice,
 } from '../../lib/pushNotifications';
 import { api } from '../../lib/api';
 import {
@@ -16,37 +16,35 @@ import {
   AlertTriangle,
   CheckCircle2,
   Send,
-  HelpCircle,
   Share2,
-  Shield,
-  Smartphone,
+  RefreshCw,
+  Activity,
 } from 'lucide-react';
 
 export const NotificationSettingsModal = ({ isOpen, onClose }) => {
   const toast = useToast();
 
-  const [supportInfo, setSupportInfo] = useState({
+  const [diagnostics, setDiagnostics] = useState({
     supported: true,
     isIos: false,
     permission: 'default',
+    swState: 'checking',
+    swScope: null,
+    hasLocalSubscription: false,
+    keyMismatch: false,
+    serverStatus: null,
   });
-  const [isSubscribed, setIsSubscribed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [reRegisterLoading, setReRegisterLoading] = useState(false);
   const [testLoading, setTestLoading] = useState(false);
+  const [lastTestResult, setLastTestResult] = useState(null);
 
   const checkStatus = useCallback(async () => {
     setLoading(true);
     try {
-      const info = checkPushSupport();
-      setSupportInfo(info);
-
-      if (info.supported) {
-        const sub = await getDeviceSubscription();
-        setIsSubscribed(Boolean(sub));
-      } else {
-        setIsSubscribed(false);
-      }
+      const diag = await getPushDiagnostics();
+      setDiagnostics(diag);
     } catch (err) {
       console.error('[NotificationSettingsModal] Check status error:', err);
     } finally {
@@ -78,6 +76,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
     setActionLoading(true);
     try {
       await unsubscribeDevice();
+      setLastTestResult(null);
       toast.info('Notifications turned off for this device.', 'Notifications Disabled');
       await checkStatus();
     } catch (err) {
@@ -87,19 +86,90 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
     }
   };
 
+  const handleReRegister = async () => {
+    setReRegisterLoading(true);
+    try {
+      await reRegisterDevice();
+      setLastTestResult(null);
+      toast.success('Device subscription refreshed and saved on the server.', 'Re-registered');
+      await checkStatus();
+    } catch (err) {
+      toast.error(err.message || 'Failed to re-register this device.');
+      await checkStatus();
+    } finally {
+      setReRegisterLoading(false);
+    }
+  };
+
   const handleSendTest = async () => {
     setTestLoading(true);
     try {
-      await api.post('/api/push/test');
-      toast.success('Test notification dispatched! Check your system tray.', 'Test Sent');
+      const res = await api.post('/api/push/test');
+      setLastTestResult(res);
+
+      if (res.status === 'sent' || res.success) {
+        toast.success(
+          res.message || 'Test notification sent! Check your system notification tray.',
+          'Test Sent'
+        );
+      } else if (res.status === 'no_subscription') {
+        toast.error(
+          res.message || 'No saved push subscription found on the server.',
+          'No Subscription'
+        );
+      } else {
+        toast.error(
+          res.message || 'Push service failed to deliver the test notification.',
+          'Push Delivery Failed'
+        );
+      }
+
+      await checkStatus();
     } catch (err) {
-      toast.error(err.message || 'Failed to send test notification.');
+      const errorResult = {
+        success: false,
+        status: 'error',
+        message: err.message || 'Failed to send test notification.',
+      };
+      setLastTestResult(errorResult);
+      toast.error(errorResult.message);
     } finally {
       setTestLoading(false);
     }
   };
 
   if (!isOpen) return null;
+
+  const isSubscribed =
+    diagnostics.supported &&
+    diagnostics.permission === 'granted' &&
+    diagnostics.hasLocalSubscription &&
+    !diagnostics.keyMismatch;
+
+  const serverRegisteredLabel = (() => {
+    if (!diagnostics.supported) return 'Unavailable';
+    if (diagnostics.keyMismatch) return 'Key mismatch (re-register needed)';
+    if (!diagnostics.serverStatus) return 'Could not check server';
+    if (diagnostics.hasLocalSubscription) {
+      return diagnostics.serverStatus.deviceRegistered
+        ? 'Yes (this device saved on server)'
+        : 'No (browser subscribed, missing on server)';
+    }
+    return diagnostics.serverStatus.hasAnySubscription
+      ? `No (this device not saved; ${diagnostics.serverStatus.subscriptionCount} other device row)`
+      : 'No saved subscription on server';
+  })();
+
+  const lastTestDisplay = (() => {
+    if (!lastTestResult) return 'Not tested in this session';
+    if (lastTestResult.status === 'sent' || lastTestResult.success) {
+      return `Sent (${lastTestResult.message || 'Delivered to push service'})`;
+    }
+    if (lastTestResult.status === 'no_subscription') {
+      return 'No subscription on server';
+    }
+    return lastTestResult.message || 'Push service error';
+  })();
 
   return (
     <Modal
@@ -117,7 +187,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
           <div className="p-8 text-center text-slate-400 animate-pulse">
             Checking device push capabilities...
           </div>
-        ) : !supportInfo.supported ? (
+        ) : !diagnostics.supported ? (
           /* STATE 1: NOT SUPPORTED */
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
@@ -125,7 +195,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Web Push Not Supported</span>
               </div>
-              {supportInfo.isIos ? (
+              {diagnostics.isIos ? (
                 <div className="space-y-1.5 leading-relaxed text-xs">
                   <p>
                     On iOS (iPhone & iPad), Safari requires adding this web app to your Home Screen to enable notifications:
@@ -133,7 +203,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                   <ol className="list-decimal pl-4 space-y-1 font-medium">
                     <li>Tap the <strong>Share</strong> button <Share2 className="w-3.5 h-3.5 inline mx-0.5 text-slate-700" /> in Safari.</li>
                     <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-                    <li>Open SmartSociety from your Home Screen to enable push notifications.</li>
+                    <li>Open SocietyHub from your Home Screen to enable push notifications.</li>
                   </ol>
                 </div>
               ) : (
@@ -148,7 +218,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
               </Button>
             </div>
           </div>
-        ) : supportInfo.permission === 'denied' ? (
+        ) : diagnostics.permission === 'denied' ? (
           /* STATE 2: BLOCKED IN BROWSER SETTINGS */
           <div className="space-y-3">
             <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2">
@@ -157,7 +227,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                 <span>Notifications Blocked</span>
               </div>
               <p className="leading-relaxed">
-                Notifications for SmartSociety are currently blocked in your browser settings.
+                Notifications for SocietyHub are currently blocked in your browser settings.
               </p>
               <div className="pt-1 text-slate-700 space-y-1">
                 <p className="font-semibold text-rose-950">How to unblock:</p>
@@ -201,7 +271,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                 type="button"
                 variant="outline"
                 size="sm"
-                loading={actionLoading}
+                isLoading={actionLoading}
                 onClick={handleDisable}
                 className="w-full sm:w-auto text-rose-700 border-rose-300 hover:bg-rose-50 font-medium"
               >
@@ -211,7 +281,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                 type="button"
                 variant="primary"
                 size="sm"
-                loading={testLoading}
+                isLoading={testLoading}
                 onClick={handleSendTest}
                 className="w-full sm:w-auto font-bold shadow-subtle"
               >
@@ -221,15 +291,21 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
             </div>
           </div>
         ) : (
-          /* STATE 3: NOT ENABLED */
+          /* STATE 3: NOT ENABLED (or key mismatch / missing registration) */
           <div className="space-y-4">
             <div className="p-4 rounded-xl bg-canvas border border-border text-slate-700 space-y-2">
               <div className="flex items-center gap-2 font-bold text-sm text-teal-deep">
                 <BellRing className="w-4 h-4 text-accent shrink-0" />
-                <span>Stay Informed on This Device</span>
+                <span>
+                  {diagnostics.keyMismatch
+                    ? 'Subscription Needs Update'
+                    : 'Stay Informed on This Device'}
+                </span>
               </div>
               <p className="leading-relaxed">
-                Receive instant alerts even when the browser tab is closed. Ideal for timely walk-in approvals and urgent gate arrivals.
+                {diagnostics.keyMismatch
+                  ? 'The server push key changed since this browser last subscribed. Re-enable or re-register below to receive alerts.'
+                  : 'Receive instant alerts even when the browser tab is closed. Ideal for timely walk-in approvals and urgent gate arrivals.'}
               </p>
               <div className="p-2.5 rounded-lg bg-white border border-border/70 text-[11px] text-slate-500">
                 No app installation required. Standard browser Web Push notification.
@@ -244,7 +320,7 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                 type="button"
                 variant="primary"
                 size="sm"
-                loading={actionLoading}
+                isLoading={actionLoading}
                 onClick={handleEnable}
                 className="font-bold shadow-subtle"
               >
@@ -252,6 +328,90 @@ export const NotificationSettingsModal = ({ isOpen, onClose }) => {
                 Enable notifications on this device
               </Button>
             </div>
+          </div>
+        )}
+
+        {/* Push Diagnostics Section */}
+        {!loading && (
+          <div className="p-3.5 rounded-xl bg-canvas border border-border space-y-2.5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 font-semibold text-teal-deep text-xs">
+                <Activity className="w-3.5 h-3.5 text-accent" />
+                <span>Push diagnostics</span>
+              </div>
+              <button
+                type="button"
+                onClick={checkStatus}
+                className="text-[11px] font-medium text-slate-500 hover:text-teal-deep flex items-center gap-1"
+                title="Refresh diagnostics"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Refresh</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-1.5 text-[11px] text-slate-600">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Browser support:</span>
+                <span className={`font-semibold ${diagnostics.supported ? 'text-emerald-700' : 'text-amber-700'}`}>
+                  {diagnostics.supported ? 'Supported' : 'Not supported'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Permission state:</span>
+                <span className="font-mono font-semibold text-teal-deep">
+                  {diagnostics.permission}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Service worker:</span>
+                <span className="font-mono font-semibold text-teal-deep text-right">
+                  {diagnostics.swState}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Saved on server:</span>
+                <span
+                  className={`font-semibold text-right ${
+                    diagnostics.serverStatus?.deviceRegistered && !diagnostics.keyMismatch
+                      ? 'text-emerald-700'
+                      : 'text-amber-700'
+                  }`}
+                >
+                  {serverRegisteredLabel}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-2 pt-1 border-t border-border/60">
+                <span className="text-slate-500 shrink-0">Last test result:</span>
+                <span
+                  className={`font-medium text-right ${
+                    lastTestResult
+                      ? lastTestResult.status === 'sent' || lastTestResult.success
+                        ? 'text-emerald-700'
+                        : 'text-rose-700'
+                      : 'text-slate-500'
+                  }`}
+                >
+                  {lastTestDisplay}
+                </span>
+              </div>
+            </div>
+
+            {diagnostics.supported && diagnostics.permission !== 'denied' && (
+              <div className="pt-1 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={reRegisterLoading}
+                  onClick={handleReRegister}
+                  className="text-[11px] px-3 py-1 min-h-[30px]"
+                >
+                  <RefreshCw className="w-3 h-3 mr-1" />
+                  Re-register this device
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

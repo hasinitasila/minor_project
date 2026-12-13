@@ -2,6 +2,7 @@ import express from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import {
   getPublicKey,
+  getPushStatus,
   subscribePush,
   unsubscribePush,
   testPush,
@@ -16,6 +17,9 @@ router.use(requireAuth);
 
 // GET /api/push/public-key
 router.get('/public-key', getPublicKey);
+
+// GET /api/push/status
+router.get('/status', getPushStatus);
 
 // POST /api/push/subscribe (rate-limit 20/hr/user)
 router.post('/subscribe', subscribeLimiter, subscribePush);

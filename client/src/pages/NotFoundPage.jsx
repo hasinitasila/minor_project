@@ -5,7 +5,7 @@ import { ShieldAlert, Home, ArrowLeft } from 'lucide-react';
 
 export const NotFoundPage = () => {
   useEffect(() => {
-    document.title = 'Page Not Found — SmartSociety';
+    document.title = 'Page Not Found — SocietyHub';
   }, []);
 
   return (

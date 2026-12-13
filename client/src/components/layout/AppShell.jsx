@@ -63,8 +63,8 @@ export const AppShell = ({ children }) => {
 
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login', { replace: true });
   };
 
@@ -103,7 +103,7 @@ export const AppShell = ({ children }) => {
               </div>
               <div className="flex flex-col">
                 <span className="font-bold text-sm tracking-tight text-white leading-tight">
-                  SmartSociety
+                  SocietyHub
                 </span>
                 <span className="text-[11px] text-slate-400 font-medium">
                   Gate & Community
@@ -220,7 +220,7 @@ export const AppShell = ({ children }) => {
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div className="flex flex-col">
-            <span className="font-bold text-xs tracking-tight">SmartSociety</span>
+            <span className="font-bold text-xs tracking-tight">SocietyHub</span>
             <span className="text-[10px] text-slate-400">
               {user?.name} ({user?.role})
             </span>

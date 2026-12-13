@@ -28,7 +28,7 @@ export const LoginPage = () => {
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    document.title = 'SmartSociety — Sign In';
+    document.title = 'SocietyHub — Sign In';
   }, []);
 
   // If already logged in, redirect to role home
@@ -77,7 +77,7 @@ export const LoginPage = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold tracking-tight text-white leading-tight">
-                SmartSociety
+                SocietyHub
               </h1>
               <p className="text-xs text-slate-300">Gate & Community Portal</p>
             </div>

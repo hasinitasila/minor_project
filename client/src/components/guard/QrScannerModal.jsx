@@ -59,7 +59,7 @@ export const QrScannerModal = ({ isOpen, onClose, onScanSuccess }) => {
             // Validate that the scanned QR is a 6-digit pass code
             if (!/^\d{6}$/.test(cleanText)) {
               setInvalidScanMessage(
-                'This is not a valid pass QR. Please scan a 6-digit Smart Society gate pass.'
+                'This is not a valid pass QR. Please scan a 6-digit SocietyHub gate pass.'
               );
               return;
             }

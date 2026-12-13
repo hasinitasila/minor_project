@@ -90,7 +90,7 @@ export const PassCard = ({ pass, onCancel, showCancelAction = false }) => {
 
   // Share pass details
   const handleShare = async () => {
-    const shareText = `Smart Society Entry Pass\nVisitor: ${pass.visitor_name}\nPass Code: ${pass.code}\nFlat: ${flatLabel}\nValid: ${windowFormatted}\nShow this 6-digit code or scan the QR pass at the security gate.`;
+    const shareText = `SocietyHub Entry Pass\nVisitor: ${pass.visitor_name}\nPass Code: ${pass.code}\nFlat: ${flatLabel}\nValid: ${windowFormatted}\nShow this 6-digit code or scan the QR pass at the security gate.`;
 
     if (navigator.share) {
       try {
@@ -126,7 +126,7 @@ export const PassCard = ({ pass, onCancel, showCancelAction = false }) => {
             <ShieldCheck className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs font-bold tracking-tight">Smart Society Gate Pass</h4>
+            <h4 className="text-xs font-bold tracking-tight">SocietyHub Gate Pass</h4>
             <span className="text-[10px] text-slate-300 font-mono">{flatLabel}</span>
           </div>
         </div>

@@ -53,7 +53,7 @@ app.use('/api', testRolesRoutes);
 // Root route
 app.get('/', (req, res) => {
   res.json({
-    message: 'Welcome to Smart Society Management System API',
+    message: 'Welcome to SocietyHub API',
     healthCheck: '/api/health',
   });
 });
@@ -69,7 +69,7 @@ const io = initSocket(httpServer);
 startExpirySweeper(io, 10000);
 
 httpServer.listen(PORT, () => {
-  console.log(`[Server] Smart Society API running on http://localhost:${PORT}`);
+  console.log(`[Server] SocietyHub API running on http://localhost:${PORT}`);
 });
 
 export { app, httpServer, io };

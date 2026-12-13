@@ -44,7 +44,7 @@ export const MyPassesPage = () => {
   const [cancelLoading, setCancelLoading] = useState(false);
 
   useEffect(() => {
-    document.title = 'My Passes — SmartSociety';
+    document.title = 'My Passes — SocietyHub';
   }, []);
 
   const fetchPasses = useCallback(async () => {

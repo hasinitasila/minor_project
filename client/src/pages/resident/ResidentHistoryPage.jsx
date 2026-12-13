@@ -3,7 +3,7 @@ import { VisitHistory } from '../../components/history/VisitHistory';
 
 export const ResidentHistoryPage = () => {
   useEffect(() => {
-    document.title = 'Flat Entry History — SmartSociety';
+    document.title = 'Flat Entry History — SocietyHub';
   }, []);
 
   return (

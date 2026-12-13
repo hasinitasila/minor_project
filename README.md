@@ -1,4 +1,4 @@
-# Smart Society Management System
+# SocietyHub
 
 A visitor and community management system for gated societies (inspired by MyGate), featuring real-time walk-in approvals, QR-based visitor passes, guard desk entry/exit logging, and community administration.
 

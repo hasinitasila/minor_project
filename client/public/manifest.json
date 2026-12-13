@@ -1,6 +1,6 @@
 {
-  "name": "SmartSociety Management System",
-  "short_name": "SmartSociety",
+  "name": "SocietyHub",
+  "short_name": "SocietyHub",
   "description": "Gate security, visitor management, and society community portal",
   "start_url": "/",
   "display": "standalone",

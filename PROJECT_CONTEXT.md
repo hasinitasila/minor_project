@@ -1,4 +1,4 @@
-# Project Context: Smart Society Management System
+# Project Context: SocietyHub
 
 A visitor and community management system for gated societies (inspired by MyGate).
 

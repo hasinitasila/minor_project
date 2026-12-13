@@ -70,7 +70,7 @@ export const AdminComplaintsPage = () => {
   const { lastComplaintEvent, fetchAdminOpenCount } = useComplaints();
 
   useEffect(() => {
-    document.title = 'Complaint Management — SmartSociety';
+    document.title = 'Complaint Management — SocietyHub';
   }, []);
 
   // Filter States

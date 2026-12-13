@@ -34,7 +34,7 @@ export const AdminNoticesPage = () => {
   const toast = useToast();
 
   useEffect(() => {
-    document.title = 'Notice Board Management — SmartSociety';
+    document.title = 'Notice Board Management — SocietyHub';
   }, []);
 
   const [notices, setNotices] = useState([]);

@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,6 +21,11 @@ const {
   setSendNotificationFn,
   resetSendNotificationFn,
 } = await import('./src/services/push.js');
+const {
+  ensureSubscriptionMatchesKey,
+  doKeysMatch,
+  urlBase64ToUint8Array,
+} = await import('../client/src/lib/pushNotifications.js');
 
 const BASE_URL = 'http://127.0.0.1:5014';
 
@@ -823,6 +829,205 @@ async function runTests() {
       throw new Error('Payload missing required structure');
     }
     console.log(`   ✓ Payload size: ${byteLength} bytes (< 2000 bytes max limit)`);
+  }
+
+  // ---------------------------------------------------------
+  // 14b. GET /api/push/status & Clear Test Push Results
+  // ---------------------------------------------------------
+  console.log('\n14b. Testing GET /api/push/status and detailed POST /api/push/test results...');
+  {
+    // Check status for Resident 1's registered endpoint
+    const statusOkRes = await fetch(
+      `${BASE_URL}/api/push/status?endpoint=${encodeURIComponent(res1Ep)}`,
+      { headers: { Authorization: `Bearer ${res1Token}` } }
+    );
+    if (!statusOkRes.ok) throw new Error(`GET /api/push/status failed: ${statusOkRes.status}`);
+    const statusOk = await statusOkRes.json();
+    if (!statusOk.hasAnySubscription || !statusOk.deviceRegistered) {
+      throw new Error(`Expected deviceRegistered=true for res1Ep, got ${JSON.stringify(statusOk)}`);
+    }
+
+    // Check status for an unregistered endpoint
+    const statusMissRes = await fetch(
+      `${BASE_URL}/api/push/status?endpoint=${encodeURIComponent('https://fcm.googleapis.com/fcm/send/not-saved')}`,
+      { headers: { Authorization: `Bearer ${res1Token}` } }
+    );
+    const statusMiss = await statusMissRes.json();
+    if (statusMiss.deviceRegistered !== false) {
+      throw new Error('Expected deviceRegistered=false for unregistered endpoint');
+    }
+
+    // Test POST /api/push/test with a 401 push-service error from stub -> clear status + code returned
+    setSendNotificationFn(async () => {
+      const err = new Error('Received unexpected response code');
+      err.statusCode = 401;
+      err.body = 'VapidPkHashMismatch';
+      throw err;
+    });
+    const failTestRes = await fetch(`${BASE_URL}/api/push/test`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${res1Token}` },
+    });
+    const failTestBody = await failTestRes.json();
+    if (failTestBody.success !== false || failTestBody.status !== 'error') {
+      throw new Error(`Expected structured error status, got ${JSON.stringify(failTestBody)}`);
+    }
+    if (!failTestBody.message.includes('401') || !failTestBody.message.includes('VapidPkHashMismatch')) {
+      throw new Error(`Expected 401 and body in test result message, got: ${failTestBody.message}`);
+    }
+
+    // Test POST /api/push/test when user has NO subscriptions -> status: 'no_subscription'
+    const noSubUserRes = await login('resident3@demo.com', 'demo1234');
+    const noSubTestRes = await fetch(`${BASE_URL}/api/push/test`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${noSubUserRes.token}` },
+    });
+    const noSubBody = await noSubTestRes.json();
+    if (noSubBody.success !== false || noSubBody.status !== 'no_subscription') {
+      throw new Error(`Expected no_subscription status for user without subscriptions, got ${JSON.stringify(noSubBody)}`);
+    }
+
+    setSendNotificationFn(stubSendSuccess);
+    console.log('   ✓ /api/push/status & /api/push/test report clear sent / no_subscription / error statuses');
+  }
+
+  // ---------------------------------------------------------
+  // 14c. Client Key-Mismatch Re-Subscribe Logic (No Browser Needed)
+  // ---------------------------------------------------------
+  console.log('\n14c. Testing client key-mismatch re-subscribe logic...');
+  {
+    const oldKeyBytes = Buffer.alloc(65, 2);
+    oldKeyBytes[0] = 4;
+    const newPublicKey = process.env.VAPID_PUBLIC_KEY;
+
+    if (doKeysMatch(oldKeyBytes, newPublicKey)) {
+      throw new Error('Expected doKeysMatch to return false for mismatched VAPID keys');
+    }
+    if (!doKeysMatch(urlBase64ToUint8Array(newPublicKey), newPublicKey)) {
+      throw new Error('Expected doKeysMatch to return true for matching VAPID keys');
+    }
+
+    let unsubscribedCalled = false;
+    let subscribedKeyBytes = null;
+    const apiCalls = [];
+
+    const oldSub = {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/old-stale-endpoint',
+      options: { applicationServerKey: oldKeyBytes.buffer },
+      unsubscribe: async () => {
+        unsubscribedCalled = true;
+        return true;
+      },
+      toJSON: () => ({ keys: { p256dh: 'old-p256dh', auth: 'old-auth' } }),
+    };
+
+    const newSub = {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/fresh-rekeyed-endpoint',
+      options: { applicationServerKey: urlBase64ToUint8Array(newPublicKey).buffer },
+      unsubscribe: async () => true,
+      toJSON: () => ({ keys: { p256dh: 'new-p256dh', auth: 'new-auth' } }),
+    };
+
+    let currentBrowserSub = oldSub;
+    const mockRegistration = {
+      pushManager: {
+        getSubscription: async () => currentBrowserSub,
+        subscribe: async ({ applicationServerKey }) => {
+          subscribedKeyBytes = applicationServerKey;
+          currentBrowserSub = newSub;
+          return newSub;
+        },
+      },
+    };
+
+    const mockApiClient = {
+      post: async (url, body) => {
+        apiCalls.push({ url, body });
+        return { success: true };
+      },
+    };
+
+    const rotateResult = await ensureSubscriptionMatchesKey({
+      registration: mockRegistration,
+      publicKey: newPublicKey,
+      apiClient: mockApiClient,
+    });
+
+    if (!rotateResult.rotated || !unsubscribedCalled) {
+      throw new Error('Expected mismatched key to unsubscribe old subscription and rotate');
+    }
+    if (!doKeysMatch(subscribedKeyBytes, newPublicKey)) {
+      throw new Error('Expected new pushManager.subscribe call to use the new server VAPID key');
+    }
+    if (
+      apiCalls[0]?.url !== '/api/push/unsubscribe' ||
+      apiCalls[0]?.body?.endpoint !== oldSub.endpoint ||
+      apiCalls[1]?.url !== '/api/push/subscribe' ||
+      apiCalls[1]?.body?.endpoint !== newSub.endpoint
+    ) {
+      throw new Error(`Unexpected API call sequence during key rotation: ${JSON.stringify(apiCalls)}`);
+    }
+
+    // Second call with matching key should NOT unsubscribe or rotate
+    unsubscribedCalled = false;
+    apiCalls.length = 0;
+    const steadyResult = await ensureSubscriptionMatchesKey({
+      registration: mockRegistration,
+      publicKey: newPublicKey,
+      apiClient: mockApiClient,
+    });
+    if (steadyResult.rotated || unsubscribedCalled) {
+      throw new Error('Expected matching key NOT to re-subscribe');
+    }
+
+    console.log('   ✓ Key mismatch triggers clean unsubscribe -> re-subscribe -> server update; matching key stays steady');
+  }
+
+  // ---------------------------------------------------------
+  // 14d. Real web-push Send to Fake Endpoint (Handled Error, No Crash)
+  // ---------------------------------------------------------
+  console.log('\n14d. Testing real web-push send to a fake HTTPS endpoint...');
+  {
+    // Switch back to real web-push sendNotification (no stub)
+    resetSendNotificationFn();
+
+    const ecdh = crypto.createECDH('prime256v1');
+    ecdh.generateKeys();
+    const fakeP256dh = ecdh.getPublicKey().toString('base64url');
+    const fakeAuth = crypto.randomBytes(16).toString('base64url');
+    const fakeRealEp = `https://fcm.googleapis.com/fcm/send/real-fake-endpoint-${Date.now()}`;
+    createdSubscriptionEndpoints.add(fakeRealEp);
+
+    // Temporarily subscribe Resident 3 to the fake endpoint so only that subscription is tested
+    const res3Login = await login('resident3@demo.com', 'demo1234');
+    await fetch(`${BASE_URL}/api/push/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${res3Login.token}` },
+      body: JSON.stringify({
+        endpoint: fakeRealEp,
+        keys: { p256dh: fakeP256dh, auth: fakeAuth },
+      }),
+    });
+
+    const realResult = await sendToUsers([res3Login.user.id], {
+      title: 'Real Send Error Check',
+      body: 'Verifying real web-push error handling.',
+      url: '/',
+    });
+
+    if (realResult.sent !== 0 || realResult.failed !== 1) {
+      throw new Error(`Expected real send to fake endpoint to fail gracefully (sent=0, failed=1), got ${JSON.stringify(realResult)}`);
+    }
+    if (!realResult.failures?.[0]?.statusCode && !realResult.failures?.[0]?.message) {
+      throw new Error(`Expected failure details from real web-push call, got ${JSON.stringify(realResult)}`);
+    }
+
+    console.log(
+      `   ✓ Real web-push send to fake endpoint handled cleanly without crash (status: ${realResult.failures[0].statusCode || 'network'}, removed: ${realResult.removed})`
+    );
+
+    // Restore stub for rate limit tests
+    setSendNotificationFn(stubSendSuccess);
   }
 
   // ---------------------------------------------------------

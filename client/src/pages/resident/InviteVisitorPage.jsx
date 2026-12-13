@@ -49,7 +49,7 @@ export const InviteVisitorPage = () => {
   const toast = useToast();
 
   useEffect(() => {
-    document.title = 'Invite Visitor — SmartSociety';
+    document.title = 'Invite Visitor — SocietyHub';
   }, []);
 
   // Form Fields
@@ -198,9 +198,9 @@ export const InviteVisitorPage = () => {
           <QrCode className="w-5 h-5 text-accent" />
           <h1 className="text-2xl font-bold text-teal-deep tracking-tight">Invite Visitor</h1>
         </div>
-        <p className="text-xs text-slate-500">
+        {/* <p className="text-xs text-slate-500">
           Issue a seamless digital QR gate pass for your guests, food deliveries, cabs, or repair services.
-        </p>
+        </p> */}
       </div>
 
       {/* If a pass was just created, display Pass Card directly */}

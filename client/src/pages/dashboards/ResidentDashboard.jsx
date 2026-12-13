@@ -35,7 +35,7 @@ export const ResidentDashboard = () => {
 
   // Document Title
   useEffect(() => {
-    document.title = 'Resident Portal — SmartSociety';
+    document.title = 'Resident Portal — SocietyHub';
   }, []);
 
   const [showPushBanner, setShowPushBanner] = useState(false);
@@ -261,7 +261,7 @@ export const ResidentDashboard = () => {
                 Invite Visitor
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Generate pre-approved digital QR pass for guests or delivery
+                Generate pre-approved digital QR pass for guests 
               </p>
             </div>
           </div>
@@ -421,9 +421,9 @@ export const ResidentDashboard = () => {
         <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4 sm:px-6">
           <div>
             <CardTitle className="text-sm font-bold text-teal-deep">Recent Flat Visitors</CardTitle>
-            <CardDescription className="text-xs">
+            {/* <CardDescription className="text-xs">
               Latest 3 entry/exit activities logged for {flatLabel}.
-            </CardDescription>
+            </CardDescription> */}
           </div>
           <Link
             to="/resident/history"

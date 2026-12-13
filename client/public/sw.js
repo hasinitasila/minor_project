@@ -1,9 +1,9 @@
 /**
- * SmartSociety Service Worker for Web Push Notifications
+ * SocietyHub Service Worker for Web Push Notifications
  * Scope: "/" - No caching or offline interceptors.
  */
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -18,27 +18,27 @@ self.addEventListener('push', (event) => {
   let payload = {};
   try {
     payload = event.data.json();
-  } catch (err) {
+  } catch {
     payload = {
-      title: 'SmartSociety Alert',
+      title: 'SocietyHub Alert',
       body: event.data.text(),
     };
   }
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // If any window client of this app is currently visible AND focused, do not show system notification
+      // Skip system notification ONLY when a window of this app is BOTH visible AND focused,
+      // EXCEPT for explicit test notifications triggered by the user from Notification Settings.
       const isVisibleAndFocused = clientList.some(
-        (client) => client.visibilityState === 'visible' && client.focused
+        (client) => client.visibilityState === 'visible' && client.focused === true
       );
 
-      if (isVisibleAndFocused) {
-        return; // In-app popup/toasts already cover it
+      if (payload.kind !== 'test' && isVisibleAndFocused) {
+        return;
       }
 
       const options = {
         body: payload.body || '',
-        tag: payload.tag,
         icon: '/icon-192.png',
         badge: '/icon-192.png',
         requireInteraction: Boolean(payload.requireInteraction),
@@ -47,40 +47,47 @@ self.addEventListener('push', (event) => {
         },
       };
 
+      if (payload.tag) {
+        options.tag = payload.tag;
+      }
+
       return self.registration.showNotification(
-        payload.title || 'SmartSociety Notification',
+        payload.title || 'SocietyHub Notification',
         options
       );
     })
   );
 });
 
-// Notification Click Event: Focus existing tab and navigate, or open new window
+// Notification Click Event: Focus existing tab and navigate if needed, or open new window
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/';
+  const rawTargetUrl = event.notification.data?.url || '/';
+  const fullTargetUrl = new URL(rawTargetUrl, self.location.origin).href;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // If a window is already open, focus it and navigate
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
-          if ('navigate' in client) {
-            client.navigate(targetUrl);
+          if (client.url !== fullTargetUrl && 'navigate' in client) {
+            try {
+              await client.navigate(fullTargetUrl);
+            } catch {
+              // Ignore navigate errors if restricted
+            }
           }
           return client.focus();
         }
       }
 
-      // If no window is open, open a new window
       if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
+        return self.clients.openWindow(fullTargetUrl);
       }
     })
   );
 });
 
-// Message Listener (optional helper to close notification by tag)
+// Message Listener (helper to close notification by tag)
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'CLOSE_TAG' && event.data.tag) {
     event.waitUntil(

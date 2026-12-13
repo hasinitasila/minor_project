@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from '../lib/api';
-import { syncPushOnLogin, unsubscribeOnLogout } from '../lib/pushNotifications';
+import { syncPushOnLogin, syncPushIfNeeded, unsubscribeOnLogout } from '../lib/pushNotifications';
 
 const AuthContext = createContext(null);
 
@@ -31,6 +31,9 @@ export const AuthProvider = ({ children }) => {
         if (data.user) {
           setUser(data.user);
           localStorage.setItem('user', JSON.stringify(data.user));
+          syncPushIfNeeded().catch((err) => {
+            console.warn('[AuthContext] Push sync on session restore:', err);
+          });
         } else {
           throw new Error('User not returned');
         }

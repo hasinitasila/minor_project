@@ -3,7 +3,7 @@ import { VisitHistory } from '../../components/history/VisitHistory';
 
 export const TodayVisitsPage = () => {
   useEffect(() => {
-    document.title = "Today's Gate Log — SmartSociety";
+    document.title = "Today's Gate Log — SocietyHub";
   }, []);
 
   return (

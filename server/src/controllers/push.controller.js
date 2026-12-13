@@ -36,6 +36,53 @@ export const getPublicKey = (req, res) => {
 };
 
 /**
+ * GET /api/push/status
+ * Checks whether the authenticated user (and optionally a specific device endpoint)
+ * has a saved subscription on the server. Never exposes endpoints or keys.
+ */
+export const getPushStatus = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const endpoint = typeof req.query.endpoint === 'string' ? req.query.endpoint.trim() : '';
+
+    const countRes = await query(
+      `SELECT COUNT(*)::int AS count, MAX(last_success_at) AS last_success_at
+       FROM push_subscriptions
+       WHERE user_id = $1`,
+      [userId]
+    );
+
+    const totalForUser = countRes.rows[0]?.count || 0;
+    const lastSuccessAt = countRes.rows[0]?.last_success_at || null;
+
+    let deviceRegistered = false;
+    let deviceLastSuccessAt = null;
+
+    if (endpoint) {
+      const devRes = await query(
+        `SELECT id, last_success_at
+         FROM push_subscriptions
+         WHERE endpoint = $1 AND user_id = $2`,
+        [endpoint, userId]
+      );
+      if (devRes.rows.length > 0) {
+        deviceRegistered = true;
+        deviceLastSuccessAt = devRes.rows[0].last_success_at || null;
+      }
+    }
+
+    return res.json({
+      hasAnySubscription: totalForUser > 0,
+      subscriptionCount: totalForUser,
+      deviceRegistered,
+      lastSuccessAt: deviceLastSuccessAt || lastSuccessAt,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
  * POST /api/push/subscribe
  * Register or reassign a Web Push subscription
  */
@@ -143,26 +190,60 @@ export const unsubscribePush = async (req, res, next) => {
 
 /**
  * POST /api/push/test
- * Sends a test push notification to current user's devices only
+ * Sends a test push notification to current user's devices only and returns the real send outcome
  */
 export const testPush = async (req, res, next) => {
   try {
     const userId = req.user.id;
 
-    // Fire and forget
-    sendToUsers([userId], {
-      title: 'Test notification',
-      body: 'Push notifications are working!',
-      tag: 'test-notification',
-      url: '/',
-      kind: 'test',
-    }).catch((err) => {
-      console.error('[Push Test] Error sending test notification:', err.message);
-    });
+    const result = await sendToUsers(
+      [userId],
+      {
+        title: 'Test notification',
+        body: 'Push notifications are working!',
+        tag: 'test-notification',
+        url: '/',
+        kind: 'test',
+      },
+      { urgency: 'high', TTL: 60 }
+    );
+
+    if (result.totalSubscriptions === 0) {
+      return res.json({
+        success: false,
+        status: 'no_subscription',
+        sent: 0,
+        failed: 0,
+        removed: 0,
+        failures: [],
+        message: 'No saved push subscription found on the server for this account. Click "Re-register this device" below.',
+      });
+    }
+
+    if (result.sent > 0) {
+      return res.json({
+        success: true,
+        status: 'sent',
+        sent: result.sent,
+        failed: result.failed,
+        removed: result.removed,
+        failures: result.failures,
+        message: `Test notification sent to ${result.sent} device${result.sent === 1 ? '' : 's'}.`,
+      });
+    }
+
+    const firstFailure = result.failures?.[0] || {};
+    const codeLabel = firstFailure.statusCode ? `HTTP ${firstFailure.statusCode}` : 'Network/Config error';
+    const detailText = firstFailure.body || firstFailure.message || 'Unknown push service failure';
 
     return res.json({
-      success: true,
-      message: 'Test notification dispatched to your devices.',
+      success: false,
+      status: 'error',
+      sent: result.sent,
+      failed: result.failed,
+      removed: result.removed,
+      failures: result.failures,
+      message: `Push service error (${codeLabel}): ${detailText}`,
     });
   } catch (err) {
     next(err);

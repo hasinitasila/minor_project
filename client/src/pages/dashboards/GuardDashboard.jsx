@@ -45,7 +45,7 @@ export const GuardDashboard = () => {
 
   // Auto-focus the input on mount & set title
   useEffect(() => {
-    document.title = 'Main Gate Security — SmartSociety';
+    document.title = 'Main Gate Security — SocietyHub';
     inputRef.current?.focus();
     fetchInsideCount();
     fetchRecentNotices();

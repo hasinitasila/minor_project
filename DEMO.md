@@ -1,6 +1,6 @@
-# SmartSociety Demo Script (5-Minute Walkthrough)
+# SocietyHub Demo Script (5-Minute Walkthrough)
 
-A guided, click-by-click prototype demonstration of the **Smart Society Management System** (visitor and community management inspired by MyGate).
+A guided, click-by-click prototype demonstration of **SocietyHub** (visitor and community management inspired by MyGate).
 
 ---
 

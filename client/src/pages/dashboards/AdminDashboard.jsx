@@ -27,7 +27,7 @@ export const AdminDashboard = () => {
 
   // Document Title
   useEffect(() => {
-    document.title = 'Admin Dashboard — SmartSociety';
+    document.title = 'Admin Dashboard — SocietyHub';
   }, []);
 
   // Stats State
@@ -96,14 +96,14 @@ export const AdminDashboard = () => {
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <Badge variant="teal">Administrator Portal</Badge>
-            <span className="text-xs text-slate-400">• Full Society Governance</span>
+            {/* <span className="text-xs text-slate-400">• Full Society Governance</span> */}
           </div>
           <h1 className="text-2xl font-bold text-teal-deep tracking-tight">
             Welcome, {user?.name || 'Administrator'}
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          {/* <p className="text-xs text-slate-500 mt-1">
             Manage society infrastructure, residents, security personnel, and view audit history.
-          </p>
+          </p> */}
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -235,9 +235,9 @@ export const AdminDashboard = () => {
         <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4 sm:px-6">
           <div>
             <CardTitle className="text-sm font-bold text-teal-deep">Recent Society Visits</CardTitle>
-            <CardDescription className="text-xs">
+            {/* <CardDescription className="text-xs">
               Latest 5 visitor movements across all society blocks.
-            </CardDescription>
+            </CardDescription> */}
           </div>
           <Link
             to="/admin/history"

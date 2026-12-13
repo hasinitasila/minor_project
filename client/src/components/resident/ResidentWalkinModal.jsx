@@ -104,11 +104,11 @@ export const ResidentWalkinModal = () => {
     if (currentRequest) {
       document.title = '🔔 Visitor at the gate';
     } else {
-      document.title = originalTitleRef.current || 'Smart Society Management';
+      document.title = originalTitleRef.current || 'SocietyHub';
     }
 
     return () => {
-      document.title = originalTitleRef.current || 'Smart Society Management';
+      document.title = originalTitleRef.current || 'SocietyHub';
     };
   }, [currentRequest]);
 

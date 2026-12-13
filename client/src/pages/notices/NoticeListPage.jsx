@@ -41,7 +41,7 @@ export const NoticeListPage = () => {
   const { socket } = useSocket();
 
   useEffect(() => {
-    document.title = 'Society Notice Board — SmartSociety';
+    document.title = 'Society Notice Board — SocietyHub';
   }, []);
 
   const [notices, setNotices] = useState([]);

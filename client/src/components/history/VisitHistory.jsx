@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useTransition } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -13,6 +13,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   RefreshCw,
   Clock,
   User,
@@ -65,6 +66,60 @@ export const formatDuration = (mins) => {
   return `${h}h ${m}m`;
 };
 
+const getISTDateString = (date = new Date()) => {
+  return date.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+};
+
+const getDatePresets = () => {
+  const todayStr = getISTDateString(new Date());
+  const [y, m, d] = todayStr.split('-').map(Number);
+
+  const makeDateStr = (year, month, day) => {
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    return dt.toISOString().slice(0, 10);
+  };
+
+  return [
+    { id: 'all', label: 'All Dates', from: '', to: '' },
+    { id: 'today', label: 'Today', from: todayStr, to: todayStr },
+    {
+      id: 'yesterday',
+      label: 'Yesterday',
+      from: makeDateStr(y, m, d - 1),
+      to: makeDateStr(y, m, d - 1),
+    },
+    {
+      id: 'last7',
+      label: 'Last 7 Days',
+      from: makeDateStr(y, m, d - 6),
+      to: todayStr,
+    },
+    {
+      id: 'last30',
+      label: 'Last 30 Days',
+      from: makeDateStr(y, m, d - 29),
+      to: todayStr,
+    },
+    {
+      id: 'thisMonth',
+      label: 'This Month',
+      from: makeDateStr(y, m, 1),
+      to: todayStr,
+    },
+  ];
+};
+
+const formatShortDate = (yyyyMmDd) => {
+  if (!yyyyMmDd) return '';
+  const [y, m, d] = yyyyMmDd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.toLocaleDateString('en-IN', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+  });
+};
+
 export const VisitHistory = ({
   title = 'Visit History',
   description = 'Chronological log of society gate entries, exits, and walk-in requests.',
@@ -85,6 +140,28 @@ export const VisitHistory = ({
   const [flatId, setFlatId] = useState(defaultFilters.flat_id || '');
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
+
+  // Date dropdown popover state
+  const [isDateMenuOpen, setIsDateMenuOpen] = useState(false);
+  const dateMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isDateMenuOpen) return;
+    const handleOutsideClick = (e) => {
+      if (dateMenuRef.current && !dateMenuRef.current.contains(e.target)) {
+        setIsDateMenuOpen(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setIsDateMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isDateMenuOpen]);
 
   // Flats list for Admin filter
   const [flats, setFlats] = useState([]);
@@ -224,6 +301,17 @@ export const VisitHistory = ({
 
   const selectedFlat = flats.find((f) => f.id.toString() === flatId.toString());
 
+  const datePresets = getDatePresets();
+  const activePreset = datePresets.find((p) => p.from === from && p.to === to);
+  const dateButtonLabel = (() => {
+    if (activePreset) return activePreset.label;
+    if (from && to) return `${formatShortDate(from)} – ${formatShortDate(to)}`;
+    if (from) return `From ${formatShortDate(from)}`;
+    if (to) return `Until ${formatShortDate(to)}`;
+    return 'All Dates';
+  })();
+  const hasDateFilter = Boolean(from || to);
+
   return (
     <div className="space-y-6">
       {/* Page Title & Subtitle */}
@@ -331,34 +419,145 @@ export const VisitHistory = ({
             </div>
           )}
 
-          {/* Date range - Only shown for Admin and Resident (not Guard who is locked to today) */}
+          {/* Date range dropdown - Only shown for Admin and Resident (not Guard who is locked to today) */}
           {!isGuard && !hideDateFilter && (
-            <div className={`flex items-center gap-1.5 ${isAdmin ? 'lg:col-span-2' : 'lg:col-span-4'}`}>
-              <div className="flex-1">
-                <input
-                  type="date"
-                  value={from}
-                  onChange={(e) => {
-                    setFrom(e.target.value);
-                    setPage(1);
-                  }}
-                  title="From Date (inclusive)"
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-border bg-canvas text-teal-deep outline-none"
+            <div
+              ref={dateMenuRef}
+              className={`relative ${isAdmin ? 'sm:col-span-2 lg:col-span-2' : 'sm:col-span-2 lg:col-span-4'}`}
+            >
+              <button
+                type="button"
+                onClick={() => setIsDateMenuOpen((prev) => !prev)}
+                aria-expanded={isDateMenuOpen}
+                aria-haspopup="true"
+                className={`w-full px-3 py-2 text-xs rounded-xl border bg-white text-teal-deep outline-none flex items-center justify-between gap-2 transition-colors ${
+                  isDateMenuOpen || hasDateFilter
+                    ? 'border-accent ring-1 ring-accent/20'
+                    : 'border-border hover:border-slate-300'
+                }`}
+                title={hasDateFilter ? dateButtonLabel : 'Filter by Date Range'}
+              >
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <Calendar className={`w-3.5 h-3.5 shrink-0 ${hasDateFilter ? 'text-accent' : 'text-slate-400'}`} />
+                  <span className="truncate font-medium">{dateButtonLabel}</span>
+                </span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                    isDateMenuOpen ? 'rotate-180' : ''
+                  }`}
                 />
-              </div>
-              <span className="text-slate-400 text-xs">to</span>
-              <div className="flex-1">
-                <input
-                  type="date"
-                  value={to}
-                  onChange={(e) => {
-                    setTo(e.target.value);
-                    setPage(1);
-                  }}
-                  title="To Date (inclusive)"
-                  className="w-full px-2 py-1.5 text-xs rounded-lg border border-border bg-canvas text-teal-deep outline-none"
-                />
-              </div>
+              </button>
+
+              {isDateMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-border shadow-dropdown z-30 p-3 space-y-3">
+                  {/* Quick Date Presets */}
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 px-1">
+                      Quick Select
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {datePresets.map((preset) => {
+                        const isSelected = activePreset?.id === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setFrom(preset.from);
+                              setTo(preset.to);
+                              setPage(1);
+                              setIsDateMenuOpen(false);
+                            }}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs text-left font-medium transition-colors ${
+                              isSelected
+                                ? 'bg-accent text-white shadow-subtle'
+                                : 'bg-canvas text-teal-deep hover:bg-[#EDEAE2]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Custom Date Range */}
+                  <div className="border-t border-border/70 pt-2.5 space-y-2">
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Custom Range
+                      </span>
+                      {hasDateFilter && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFrom('');
+                            setTo('');
+                            setPage(1);
+                          }}
+                          className="text-[11px] font-medium text-accent hover:underline"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-slate-500 mb-1">
+                          From Date
+                        </span>
+                        <input
+                          type="date"
+                          value={from}
+                          max={to || undefined}
+                          onChange={(e) => {
+                            const nextFrom = e.target.value;
+                            setFrom(nextFrom);
+                            if (to && nextFrom && nextFrom > to) {
+                              setTo(nextFrom);
+                            }
+                            setPage(1);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-border bg-canvas text-teal-deep outline-none focus:border-accent"
+                        />
+                      </label>
+
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-slate-500 mb-1">
+                          To Date
+                        </span>
+                        <input
+                          type="date"
+                          value={to}
+                          min={from || undefined}
+                          onChange={(e) => {
+                            const nextTo = e.target.value;
+                            setTo(nextTo);
+                            if (from && nextTo && nextTo < from) {
+                              setFrom(nextTo);
+                            }
+                            setPage(1);
+                          }}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-border bg-canvas text-teal-deep outline-none focus:border-accent"
+                        />
+                      </label>
+                    </div>
+
+                    <div className="pt-1 flex justify-end">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setIsDateMenuOpen(false)}
+                        className="text-xs px-3 py-1 min-h-[28px]"
+                      >
+                        Done
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

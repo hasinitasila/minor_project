@@ -58,7 +58,7 @@ export const ResidentComplaintsPage = () => {
   const { lastComplaintEvent } = useComplaints();
 
   useEffect(() => {
-    document.title = 'Complaints & Requests — SmartSociety';
+    document.title = 'Complaints & Requests — SocietyHub';
   }, []);
 
   const [activeTab, setActiveTab] = useState('all');
