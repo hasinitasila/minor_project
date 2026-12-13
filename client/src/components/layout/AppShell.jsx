@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
 import { useNotices } from '../../context/NoticeContext';
 import { useComplaints } from '../../context/ComplaintContext';
+import { useDeliveries } from '../../context/DeliveryContext';
 import { ResidentWalkinModal } from '../resident/ResidentWalkinModal';
 import { EmergencyBanner } from '../notices/EmergencyBanner';
 import { NotificationSettingsModal } from '../notifications/NotificationSettingsModal';
@@ -25,6 +26,7 @@ import {
   Radio,
   Bell,
   MessageSquareWarning,
+  PackageCheck,
 } from 'lucide-react';
 
 const roleNavConfigs = {
@@ -40,6 +42,7 @@ const roleNavConfigs = {
     { label: 'Home', path: '/resident', icon: Home },
     { label: 'Invite Visitor', path: '/resident/invite', icon: QrCode },
     { label: 'My Passes', path: '/resident/passes', icon: KeyRound },
+    { label: 'Deliveries', path: '/resident/deliveries', icon: PackageCheck },
     { label: 'Visit History', path: '/resident/history', icon: History },
     { label: 'Notices', path: '/resident/notices', icon: Bell },
     { label: 'Complaints', path: '/resident/complaints', icon: MessageSquareWarning },
@@ -58,6 +61,7 @@ export const AppShell = ({ children }) => {
   const { isConnected, isReconnecting } = useSocket();
   const { unreadCount } = useNotices();
   const { adminOpenCount } = useComplaints();
+  const { autoApprovedBadgeCount } = useDeliveries();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -163,6 +167,10 @@ export const AppShell = ({ children }) => {
                   ) : item.label === 'Complaints' && adminOpenCount > 0 && user?.role === 'admin' ? (
                     <span className="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold shadow-subtle animate-pulse">
                       {adminOpenCount}
+                    </span>
+                  ) : item.label === 'Deliveries' && autoApprovedBadgeCount > 0 && user?.role === 'resident' ? (
+                    <span className="text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-bold shadow-subtle animate-pulse">
+                      {autoApprovedBadgeCount}
                     </span>
                   ) : item.badge ? (
                     <span className="text-[10px] bg-white/10 text-slate-300 px-1.5 py-0.5 rounded-md font-normal">
@@ -272,7 +280,7 @@ export const AppShell = ({ children }) => {
       </main>
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-border px-1 py-1.5 flex items-center justify-around shadow-dropdown">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-border px-1 py-1.5 flex items-center justify-around overflow-x-auto shadow-dropdown">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -281,7 +289,7 @@ export const AppShell = ({ children }) => {
               key={item.path}
               to={item.path}
               className={`
-                flex flex-col items-center justify-center py-1 px-2 rounded-lg min-w-[50px]
+                flex flex-col items-center justify-center py-1 px-2 rounded-lg min-w-[50px] shrink-0
                 transition-colors text-[10px]
                 ${isActive ? 'text-accent font-semibold' : 'text-slate-500 hover:text-teal-deep'}
               `}
@@ -296,6 +304,11 @@ export const AppShell = ({ children }) => {
                 {item.label === 'Complaints' && adminOpenCount > 0 && user?.role === 'admin' && (
                   <span className="absolute -top-1.5 -right-2 bg-amber-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
                     {adminOpenCount > 9 ? '9+' : adminOpenCount}
+                  </span>
+                )}
+                {item.label === 'Deliveries' && autoApprovedBadgeCount > 0 && user?.role === 'resident' && (
+                  <span className="absolute -top-1.5 -right-2 bg-emerald-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow-sm">
+                    {autoApprovedBadgeCount > 9 ? '9+' : autoApprovedBadgeCount}
                   </span>
                 )}
               </div>

@@ -2,6 +2,7 @@ import { query } from '../db/index.js';
 
 const VALID_STATUSES = ['pending', 'approved', 'denied', 'inside', 'exited', 'expired'];
 const VALID_TYPES = ['pre_approved', 'walk_in'];
+const VALID_PURPOSES = ['Guest', 'Family', 'Delivery', 'Cab', 'Service', 'Other'];
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 // GET /api/visits
@@ -27,7 +28,7 @@ export const getVisits = async (req, res) => {
     }
 
     // 2. Validate Filters
-    const { from, to, flat_id, status, type, q } = req.query;
+    const { from, to, flat_id, status, type, purpose, q } = req.query;
 
     if (from !== undefined) {
       if (!DATE_REGEX.test(from) || isNaN(Date.parse(from))) {
@@ -54,6 +55,12 @@ export const getVisits = async (req, res) => {
     if (type !== undefined && !VALID_TYPES.includes(type)) {
       return res.status(400).json({
         message: `Invalid type. Allowed values: ${VALID_TYPES.join(', ')}.`,
+      });
+    }
+
+    if (purpose !== undefined && !VALID_PURPOSES.includes(purpose)) {
+      return res.status(400).json({
+        message: `Invalid purpose. Allowed values: ${VALID_PURPOSES.join(', ')}.`,
       });
     }
 
@@ -111,6 +118,12 @@ export const getVisits = async (req, res) => {
       whereConditions.push(`v.type = $${params.length}`);
     }
 
+    // Purpose filter
+    if (purpose) {
+      params.push(purpose);
+      whereConditions.push(`v.purpose = $${params.length}`);
+    }
+
     // Search filter: visitor name and phone
     if (q && q.trim()) {
       params.push(`%${q.trim()}%`);
@@ -141,6 +154,7 @@ export const getVisits = async (req, res) => {
 
     const dataSql = `
       SELECT v.id, v.flat_id, v.visitor_name, v.visitor_phone, v.purpose,
+             v.company, v.auto_approved,
              v.type, v.status, v.logged_by, v.decided_by, v.entry_time, v.exit_time,
              v.created_at,
              f.block, f.number AS flat_number,
@@ -167,6 +181,8 @@ export const getVisits = async (req, res) => {
       visitor_name: r.visitor_name,
       visitor_phone: r.visitor_phone,
       purpose: r.purpose,
+      company: r.company,
+      auto_approved: r.auto_approved,
       type: r.type,
       status: r.status,
       flat: {

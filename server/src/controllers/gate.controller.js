@@ -1,6 +1,10 @@
 import { pool, query } from '../db/index.js';
 import { getIO } from '../socket.js';
 import { sendToFlat, sendToUsers } from '../services/push.js';
+import {
+  DELIVERY_COMPANIES,
+  AUTO_APPROVE_RULE_COMPANIES,
+} from '../../../shared/deliveryConstants.mjs';
 
 // Helper to format timestamps nicely in IST
 const formatISTTime = (isoString) => {
@@ -280,6 +284,7 @@ export const getInsideVisits = async (req, res) => {
   try {
     const result = await query(
       `SELECT v.id, v.flat_id, v.pass_id, v.visitor_name, v.visitor_phone, v.purpose,
+              v.company, v.auto_approved,
               v.type, v.status, v.entry_time, v.created_at,
               f.block, f.number AS flat_number,
               g.name AS guard_name
@@ -347,9 +352,9 @@ export const getGateFlats = async (req, res) => {
   }
 };
 
-// POST /api/gate/walkin (Register walk-in and emit real-time approval request)
+// POST /api/gate/walkin (Register walk-in, check auto-approval delivery rules, and emit real-time events)
 export const createWalkin = async (req, res) => {
-  const { visitor_name, visitor_phone, purpose, flat_id } = req.body;
+  const { visitor_name, visitor_phone, purpose, flat_id, company } = req.body;
 
   // 1. Validation
   if (!visitor_name || typeof visitor_name !== 'string' || !visitor_name.trim()) {
@@ -372,26 +377,80 @@ export const createWalkin = async (req, res) => {
   const validPurposes = ['Guest', 'Family', 'Delivery', 'Cab', 'Service', 'Other'];
   const cleanPurpose = purpose && validPurposes.includes(purpose) ? purpose : 'Guest';
 
+  // Validate delivery company when purpose is "Delivery"; ignore otherwise
+  let cleanCompany = null;
+  if (cleanPurpose === 'Delivery') {
+    if (!company || typeof company !== 'string' || !DELIVERY_COMPANIES.includes(company.trim())) {
+      return res.status(400).json({
+        message: `Delivery company is required and must be one of: ${DELIVERY_COMPANIES.join(', ')}.`,
+      });
+    }
+    cleanCompany = company.trim();
+  }
+
   if (!flat_id) {
     return res.status(400).json({ message: 'Target flat is required.' });
   }
 
+  const client = await pool.connect();
   try {
+    await client.query('BEGIN');
+
     // 2. Verify flat exists
-    const flatRes = await query('SELECT id, block, number FROM flats WHERE id = $1', [flat_id]);
+    const flatRes = await client.query('SELECT id, block, number FROM flats WHERE id = $1', [flat_id]);
     if (flatRes.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ message: 'Selected flat does not exist.' });
     }
     const targetFlat = flatRes.rows[0];
 
-    // 3. Create visit record
-    const insertRes = await query(
+    // 3. Check for an active, unexpired delivery auto-approval rule (in SQL against NOW())
+    let matchedRule = null;
+    if (
+      cleanPurpose === 'Delivery' &&
+      cleanCompany &&
+      AUTO_APPROVE_RULE_COMPANIES.includes(cleanCompany)
+    ) {
+      const ruleRes = await client.query(
+        `SELECT id, company, expires_at
+         FROM delivery_rules
+         WHERE flat_id = $1
+           AND company = $2
+           AND is_active = TRUE
+           AND expires_at > NOW()
+         ORDER BY expires_at DESC
+         LIMIT 1
+         FOR SHARE`,
+        [targetFlat.id, cleanCompany]
+      );
+      if (ruleRes.rows.length > 0) {
+        matchedRule = ruleRes.rows[0];
+      }
+    }
+
+    const isAutoApproved = Boolean(matchedRule);
+    const initialStatus = isAutoApproved ? 'approved' : 'pending';
+
+    // 4. Create visit record
+    const insertRes = await client.query(
       `INSERT INTO visits (
-         flat_id, visitor_name, visitor_phone, purpose, type, status, logged_by, created_at
-       ) VALUES ($1, $2, $3, $4, 'walk_in', 'pending', $5, CURRENT_TIMESTAMP)
-       RETURNING id, flat_id, pass_id, visitor_name, visitor_phone, purpose, type, status, logged_by, created_at`,
-      [targetFlat.id, cleanName, cleanPhone, cleanPurpose, req.user.id]
+         flat_id, visitor_name, visitor_phone, purpose, company, auto_approved,
+         type, status, logged_by, decided_by, created_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, 'walk_in', $7, $8, NULL, CURRENT_TIMESTAMP)
+       RETURNING id, flat_id, pass_id, visitor_name, visitor_phone, purpose, company, auto_approved, type, status, logged_by, decided_by, created_at`,
+      [
+        targetFlat.id,
+        cleanName,
+        cleanPhone,
+        cleanPurpose,
+        cleanCompany,
+        isAutoApproved,
+        initialStatus,
+        req.user.id,
+      ]
     );
+
+    await client.query('COMMIT');
 
     const visit = insertRes.rows[0];
 
@@ -400,6 +459,8 @@ export const createWalkin = async (req, res) => {
       visitor_name: visit.visitor_name,
       visitor_phone: visit.visitor_phone,
       purpose: visit.purpose,
+      company: visit.company,
+      auto_approved: visit.auto_approved,
       type: visit.type,
       status: visit.status,
       created_at: visit.created_at,
@@ -408,10 +469,60 @@ export const createWalkin = async (req, res) => {
         block: targetFlat.block,
         number: targetFlat.number,
       },
-      seconds_remaining: 60,
+      seconds_remaining: isAutoApproved ? 0 : 60,
     };
 
-    // 4. Emit real-time notification to the resident room
+    if (isAutoApproved) {
+      // 5A. Emit real-time events for auto-approved delivery
+      try {
+        const io = getIO();
+        io.to('guards').emit('walkin:decided', {
+          id: visit.id,
+          status: 'approved',
+          decision: 'approved',
+          auto_approved: true,
+          company: visit.company,
+          purpose: visit.purpose,
+          visitor_name: visit.visitor_name,
+          flat_id: targetFlat.id,
+          flat: payload.flat,
+          decided_by: null,
+        });
+
+        io.to(`flat:${targetFlat.id}`).emit('delivery:auto_approved', {
+          id: visit.id,
+          visitor_name: visit.visitor_name,
+          company: visit.company,
+          purpose: visit.purpose,
+          flat_id: targetFlat.id,
+          flat: payload.flat,
+          auto_approved: true,
+          created_at: visit.created_at,
+        });
+      } catch (socketErr) {
+        console.error('[Gate Controller] Socket emit error on auto-approved delivery:', socketErr.message);
+      }
+
+      // Fire-and-forget push notification to flat residents
+      sendToFlat(targetFlat.id, {
+        title: 'Delivery auto-approved',
+        body: `${cleanCompany} delivery was let in automatically`,
+        tag: `delivery-${visit.id}`,
+        url: '/resident/deliveries',
+        kind: 'delivery_auto_approved',
+      }).catch((err) => {
+        console.error('[Gate Controller] Error dispatching auto-approved delivery push:', err.message);
+      });
+
+      return res.status(201).json({
+        success: true,
+        auto_approved: true,
+        message: `Auto-approved: ${cleanCompany} delivery for ${targetFlat.block} - ${targetFlat.number}.`,
+        visit: payload,
+      });
+    }
+
+    // 5B. Emit normal live approval request to the resident room
     try {
       const io = getIO();
       io.to(`flat:${targetFlat.id}`).emit('walkin:request', payload);
@@ -420,11 +531,12 @@ export const createWalkin = async (req, res) => {
     }
 
     // Trigger 1 (fire and forget): Notify all active residents of that flat
+    const pushPurposeLabel = cleanCompany ? `${cleanCompany} delivery` : cleanPurpose;
     sendToFlat(
       targetFlat.id,
       {
         title: 'Visitor at the gate',
-        body: `${cleanName} (${cleanPurpose}) is waiting for your approval`,
+        body: `${cleanName} (${pushPurposeLabel}) is waiting for your approval`,
         tag: `walkin-${visit.id}`,
         url: '/resident',
         requireInteraction: true,
@@ -438,14 +550,22 @@ export const createWalkin = async (req, res) => {
       console.error('[Gate Controller] Error dispatching walkin push notification:', err.message);
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
+      auto_approved: false,
       message: `Walk-in request sent to ${targetFlat.block}-${targetFlat.number}.`,
       visit: payload,
     });
   } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // ignore rollback error
+    }
     console.error('[Gate Controller] createWalkin error:', err.message);
-    res.status(500).json({ message: 'Failed to register walk-in visitor.' });
+    return res.status(500).json({ message: 'Failed to register walk-in visitor.' });
+  } finally {
+    client.release();
   }
 };
 
@@ -501,7 +621,7 @@ export const logWalkinEntry = async (req, res) => {
       `UPDATE visits
        SET status = 'inside', entry_time = CURRENT_TIMESTAMP
        WHERE id = $1
-       RETURNING id, flat_id, visitor_name, visitor_phone, purpose, type, status, entry_time, created_at`,
+       RETURNING id, flat_id, visitor_name, visitor_phone, purpose, company, auto_approved, type, status, entry_time, created_at`,
       [id]
     );
 
@@ -530,6 +650,7 @@ export const getActiveWalkins = async (req, res) => {
   try {
     const result = await query(
       `SELECT v.id, v.flat_id, v.visitor_name, v.visitor_phone, v.purpose,
+              v.company, v.auto_approved,
               v.type, v.status, v.logged_by, v.decided_by, v.created_at,
               f.block, f.number AS flat_number,
               u.name AS decided_by_name,
@@ -549,6 +670,8 @@ export const getActiveWalkins = async (req, res) => {
       visitor_name: row.visitor_name,
       visitor_phone: row.visitor_phone,
       purpose: row.purpose,
+      company: row.company,
+      auto_approved: row.auto_approved,
       type: row.type,
       status: row.status,
       created_at: row.created_at,

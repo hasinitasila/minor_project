@@ -742,7 +742,20 @@ export const VisitHistory = ({
                       <td className="px-4 py-3.5 font-medium text-teal-deep whitespace-nowrap">
                         {v.flat?.block} - {v.flat?.number}
                       </td>
-                      <td className="px-4 py-3.5 text-slate-600">{v.purpose || 'General'}</td>
+                      <td className="px-4 py-3.5 text-slate-600">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>
+                            {v.purpose === 'Delivery' && v.company
+                              ? `Delivery (${v.company})`
+                              : v.purpose || 'General'}
+                          </span>
+                          {v.auto_approved && (
+                            <Badge variant="approved" size="sm">
+                              Auto-approved
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
                       <td className="px-4 py-3.5">
                         <span
                           className={`inline-block text-[11px] font-semibold capitalize ${
@@ -809,9 +822,20 @@ export const VisitHistory = ({
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-400 block">Type & Purpose</span>
-                    <span className="text-slate-700 capitalize">
-                      {v.type === 'walk_in' ? 'Walk-in' : 'Pass'} ({v.purpose})
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-slate-700 capitalize">
+                        {v.type === 'walk_in' ? 'Walk-in' : 'Pass'} (
+                        {v.purpose === 'Delivery' && v.company
+                          ? `Delivery · ${v.company}`
+                          : v.purpose}
+                        )
+                      </span>
+                      {v.auto_approved && (
+                        <Badge variant="approved" size="sm">
+                          Auto-approved
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
 

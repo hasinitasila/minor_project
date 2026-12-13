@@ -144,3 +144,21 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id ON push_subscriptions(user_id);
 
+-- 10. Delivery Auto-Approval Rules Table
+CREATE TABLE IF NOT EXISTS delivery_rules (
+    id SERIAL PRIMARY KEY,
+    flat_id INTEGER NOT NULL REFERENCES flats(id) ON DELETE CASCADE,
+    resident_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    company VARCHAR(50) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_delivery_rules_flat_company ON delivery_rules(flat_id, company);
+CREATE INDEX IF NOT EXISTS idx_delivery_rules_expires_at ON delivery_rules(expires_at);
+
+-- Additive columns on visits for delivery company & auto-approval tracking
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS company TEXT NULL;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS auto_approved BOOLEAN NOT NULL DEFAULT FALSE;
+

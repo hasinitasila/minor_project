@@ -11,6 +11,7 @@ export const getPendingWalkins = async (req, res) => {
   try {
     const result = await query(
       `SELECT v.id, v.flat_id, v.visitor_name, v.visitor_phone, v.purpose,
+              v.company, v.auto_approved,
               v.type, v.status, v.logged_by, v.created_at,
               f.block, f.number AS flat_number,
               ROUND(EXTRACT(EPOCH FROM (v.created_at + INTERVAL '60 seconds' - NOW()))) AS seconds_remaining
@@ -30,6 +31,8 @@ export const getPendingWalkins = async (req, res) => {
       visitor_name: row.visitor_name,
       visitor_phone: row.visitor_phone,
       purpose: row.purpose,
+      company: row.company,
+      auto_approved: row.auto_approved,
       type: row.type,
       status: row.status,
       created_at: row.created_at,
@@ -96,7 +99,7 @@ export const decideWalkin = async (req, res) => {
          AND status = 'pending'
          AND type = 'walk_in'
          AND created_at >= NOW() - INTERVAL '60 seconds'
-       RETURNING id, flat_id, pass_id, visitor_name, visitor_phone, purpose, type, status, decided_by, created_at`,
+       RETURNING id, flat_id, pass_id, visitor_name, visitor_phone, purpose, company, auto_approved, type, status, decided_by, created_at`,
       [decision, req.user.id, id, flatId]
     );
 
@@ -116,6 +119,9 @@ export const decideWalkin = async (req, res) => {
         status: updatedVisit.status,
         decision,
         visitor_name: updatedVisit.visitor_name,
+        purpose: updatedVisit.purpose,
+        company: updatedVisit.company,
+        auto_approved: updatedVisit.auto_approved,
         flat_id: updatedVisit.flat_id,
         flat: {
           id: updatedVisit.flat_id,

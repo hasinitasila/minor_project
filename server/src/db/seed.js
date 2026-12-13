@@ -11,7 +11,7 @@ export async function seed() {
     // 1. Clear existing data safely (idempotent)
     console.log('[Seed] Clearing existing table data...');
     await client.query(`
-      TRUNCATE TABLE push_subscriptions, complaint_updates, complaints, notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
+      TRUNCATE TABLE delivery_rules, push_subscriptions, complaint_updates, complaints, notice_reads, notices, visits, passes, users, flats RESTART IDENTITY CASCADE;
     `);
 
     // 2. Hash demo password
@@ -220,10 +220,12 @@ export async function seed() {
         visitor_name: 'Swiggy Delivery Partner',
         visitor_phone: '+91 91234 50003',
         purpose: 'Delivery',
+        company: 'Swiggy',
+        auto_approved: true,
         type: 'walk_in',
         status: 'exited',
         logged_by: guard1.id,
-        decided_by: residentRows[1].id,
+        decided_by: null,
         entry_time: hoursAgo(3),
         exit_time: hoursAgo(2.7), // 18m duration
         created_at: hoursAgo(3.1),
@@ -262,6 +264,8 @@ export async function seed() {
         visitor_name: 'Amazon Courier',
         visitor_phone: '+91 91234 50006',
         purpose: 'Delivery',
+        company: 'Amazon',
+        auto_approved: false,
         type: 'walk_in',
         status: 'exited',
         logged_by: guard2.id,
@@ -308,10 +312,12 @@ export async function seed() {
         visitor_name: 'Blinkit Delivery',
         visitor_phone: '+91 91234 50009',
         purpose: 'Delivery',
+        company: 'Blinkit',
+        auto_approved: true,
         type: 'walk_in',
         status: 'exited',
         logged_by: guard1.id,
-        decided_by: residentRows[0].id,
+        decided_by: null,
         entry_time: daysAgo(1, 2),
         exit_time: daysAgo(1, 1.7),
         created_at: daysAgo(1, 2.1),
@@ -350,6 +356,8 @@ export async function seed() {
         visitor_name: 'Zomato Rider',
         visitor_phone: '+91 91234 50011',
         purpose: 'Delivery',
+        company: 'Zomato',
+        auto_approved: false,
         type: 'walk_in',
         status: 'exited',
         logged_by: guard2.id,
@@ -766,14 +774,17 @@ export async function seed() {
       await client.query(
         `INSERT INTO visits (
            flat_id, pass_id, visitor_name, visitor_phone, purpose,
+           company, auto_approved,
            type, status, logged_by, decided_by, entry_time, exit_time, created_at
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [
           v.flat_id,
           v.pass_id,
           v.visitor_name,
           v.visitor_phone,
           v.purpose,
+          v.company || null,
+          Boolean(v.auto_approved),
           v.type,
           v.status,
           v.logged_by,
@@ -782,6 +793,35 @@ export async function seed() {
           v.exit_time,
           v.created_at,
         ]
+      );
+    }
+
+    // 7b. Insert 2 Sample Delivery Auto-Approval Rules for resident1's flat (one active, one expired)
+    console.log('[Seed] Inserting sample delivery auto-approval rules...');
+    const deliveryRulesSeed = [
+      {
+        flat_id: flatRows[0].id,
+        resident_id: residentRows[0].id,
+        company: 'Swiggy',
+        expires_at: new Date(now.getTime() + 3 * 3600 * 1000),
+        is_active: true,
+        created_at: hoursAgo(0.5),
+      },
+      {
+        flat_id: flatRows[0].id,
+        resident_id: residentRows[0].id,
+        company: 'Amazon',
+        expires_at: hoursAgo(2),
+        is_active: true,
+        created_at: hoursAgo(8),
+      },
+    ];
+
+    for (const rule of deliveryRulesSeed) {
+      await client.query(
+        `INSERT INTO delivery_rules (flat_id, resident_id, company, expires_at, is_active, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [rule.flat_id, rule.resident_id, rule.company, rule.expires_at, rule.is_active, rule.created_at]
       );
     }
 

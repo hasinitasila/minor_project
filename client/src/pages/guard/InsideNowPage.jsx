@@ -209,7 +209,18 @@ export const InsideNowPage = () => {
                     </td>
 
                     <td className="py-3.5 px-5">
-                      <span className="text-slate-700 font-medium">{v.purpose || 'Visitor'}</span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-slate-700 font-medium">
+                          {v.purpose === 'Delivery' && v.company
+                            ? `Delivery (${v.company})`
+                            : v.purpose || 'Visitor'}
+                        </span>
+                        {v.auto_approved && (
+                          <Badge variant="approved" size="sm">
+                            Auto-approved
+                          </Badge>
+                        )}
+                      </div>
                     </td>
 
                     <td className="py-3.5 px-5 font-mono text-slate-600">
@@ -252,7 +263,18 @@ export const InsideNowPage = () => {
                     </div>
                     <div>
                       <h4 className="text-sm font-bold text-teal-deep leading-tight">{v.visitor_name}</h4>
-                      <span className="text-[11px] text-slate-500 font-medium">{v.purpose || 'Visitor'}</span>
+                      <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                        <span className="text-[11px] text-slate-500 font-medium">
+                          {v.purpose === 'Delivery' && v.company
+                            ? `Delivery (${v.company})`
+                            : v.purpose || 'Visitor'}
+                        </span>
+                        {v.auto_approved && (
+                          <Badge variant="approved" size="sm">
+                            Auto-approved
+                          </Badge>
+                        )}
+                      </div>
                     </div>
                   </div>
 

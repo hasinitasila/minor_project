@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useDeliveries } from '../../context/DeliveryContext';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -26,10 +27,12 @@ import {
   X,
   Pin,
   MessageSquareWarning,
+  PackageCheck,
 } from 'lucide-react';
 
 export const ResidentDashboard = () => {
   const { user } = useAuth();
+  const { activeRulesCount } = useDeliveries();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -354,6 +357,33 @@ export const ResidentDashboard = () => {
         </Link>
       </div>
 
+      {/* Auto-Approve Delivery Rules Quick Card */}
+      <Link to="/resident/deliveries" className="block group">
+        <Card className="p-4 sm:p-5 flex items-center justify-between gap-4 hover:border-emerald-400 hover:shadow-card transition-all">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-700 shrink-0">
+              <PackageCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-teal-deep group-hover:text-accent transition-colors">
+                  Delivery Auto-Approval Rules
+                </h3>
+                <Badge variant={activeRulesCount > 0 ? 'approved' : 'default'} size="sm">
+                  {activeRulesCount} Active
+                </Badge>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {activeRulesCount > 0
+                  ? `${activeRulesCount} delivery auto-approve rule${activeRulesCount === 1 ? '' : 's'} active for your flat.`
+                  : 'Expecting Swiggy, Zomato, Amazon or Blinkit? Let them in automatically.'}
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-accent group-hover:translate-x-0.5 transition-all shrink-0" />
+        </Card>
+      </Link>
+
       {/* Society Notices (Top 2 recent notices) */}
       <Card className="overflow-hidden shadow-subtle border-border">
         <CardHeader className="flex flex-row items-center justify-between border-b border-border p-4 sm:px-6">
@@ -448,12 +478,15 @@ export const ResidentDashboard = () => {
               {latestVisits.map((v) => (
                 <div key={v.id} className="p-4 sm:px-6 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
                   <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-xs text-teal-deep">{v.visitor_name}</span>
                       <span className="text-[11px] text-slate-400 capitalize">({v.type === 'walk_in' ? 'Walk-in' : 'Pass'})</span>
+                      {v.auto_approved && (
+                        <Badge variant="approved" size="sm">Auto-approved</Badge>
+                      )}
                     </div>
                     <p className="text-[11px] text-slate-500">
-                      Purpose: {v.purpose || 'General'}
+                      Purpose: {v.purpose === 'Delivery' && v.company ? `Delivery (${v.company})` : v.purpose || 'General'}
                     </p>
                   </div>
 

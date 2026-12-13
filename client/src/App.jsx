@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import { NoticeProvider } from './context/NoticeContext';
 import { ComplaintProvider } from './context/ComplaintContext';
+import { DeliveryProvider } from './context/DeliveryContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
 
@@ -20,6 +21,7 @@ import AdminComplaintsPage from './pages/admin/AdminComplaintsPage';
 import ResidentDashboard from './pages/dashboards/ResidentDashboard';
 import InviteVisitorPage from './pages/resident/InviteVisitorPage';
 import MyPassesPage from './pages/resident/MyPassesPage';
+import DeliveriesPage from './pages/resident/DeliveriesPage';
 import ResidentHistoryPage from './pages/resident/ResidentHistoryPage';
 import ResidentComplaintsPage from './pages/resident/ResidentComplaintsPage';
 
@@ -41,7 +43,8 @@ export function App() {
           <ToastProvider>
             <NoticeProvider>
               <ComplaintProvider>
-                <Routes>
+                <DeliveryProvider>
+                  <Routes>
                 {/* Public Login Route */}
                 <Route path="/login" element={<LoginPage />} />
 
@@ -149,6 +152,16 @@ export function App() {
                   }
                 />
                 <Route
+                  path="/resident/deliveries"
+                  element={
+                    <ProtectedRoute allowedRoles={['resident']}>
+                      <AppShell>
+                        <DeliveriesPage />
+                      </AppShell>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/resident/history"
                   element={
                     <ProtectedRoute allowedRoles={['resident']}>
@@ -243,7 +256,8 @@ export function App() {
 
                 {/* Catch-all fallback */}
                 <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+                  </Routes>
+                </DeliveryProvider>
               </ComplaintProvider>
             </NoticeProvider>
           </ToastProvider>

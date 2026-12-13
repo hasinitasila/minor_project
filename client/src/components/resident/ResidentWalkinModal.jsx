@@ -227,7 +227,9 @@ export const ResidentWalkinModal = () => {
                 </span>
               </div>
               <Badge variant="accent" size="sm">
-                {currentRequest.purpose || 'Guest'}
+                {currentRequest.purpose === 'Delivery' && currentRequest.company
+                  ? `${currentRequest.company} delivery`
+                  : currentRequest.purpose || 'Guest'}
               </Badge>
             </div>
 
