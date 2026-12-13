@@ -8,6 +8,7 @@ import { useDeliveries } from '../../context/DeliveryContext';
 import { ResidentWalkinModal } from '../resident/ResidentWalkinModal';
 import { EmergencyBanner } from '../notices/EmergencyBanner';
 import { NotificationSettingsModal } from '../notifications/NotificationSettingsModal';
+import { HelpChatWidget } from '../chat/HelpChatWidget';
 import {
   ShieldCheck,
   Activity,
@@ -324,6 +325,9 @@ export const AppShell = ({ children }) => {
         isOpen={isNotificationModalOpen}
         onClose={() => setIsNotificationModalOpen(false)}
       />
+
+      {/* Read-only In-App Help Chatbot */}
+      <HelpChatWidget />
     </div>
   );
 };

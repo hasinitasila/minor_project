@@ -14,6 +14,7 @@ import visitRoutes from './routes/visit.routes.js';
 import noticeRoutes from './routes/notice.routes.js';
 import complaintRoutes from './routes/complaint.routes.js';
 import pushRoutes from './routes/push.routes.js';
+import chatRoutes from './routes/chat.routes.js';
 import testRolesRoutes from './routes/testRoles.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { initSocket } from './socket.js';
@@ -48,6 +49,7 @@ app.use('/api/visits', visitRoutes);
 app.use('/api/notices', noticeRoutes);
 app.use('/api/complaints', complaintRoutes);
 app.use('/api/push', pushRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api', testRolesRoutes);
 
 // Root route

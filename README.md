@@ -73,6 +73,9 @@ JWT_EXPIRES_IN=7d                                                  # Expiration 
 VAPID_PUBLIC_KEY=your_vapid_public_key_here                       # Public VAPID key for Web Push
 VAPID_PRIVATE_KEY=your_vapid_private_key_here                     # Private VAPID key for Web Push
 VAPID_SUBJECT=mailto:admin@example.com                             # Contact URI or mailto for VAPID push service
+LLM_PROVIDER=gemini                                               # Hosted LLM provider for the in-app help assistant (default: gemini)
+LLM_API_KEY=your_llm_api_key_here                                 # Server-side API key for the LLM provider (never exposed to client)
+LLM_MODEL=gemini-2.5-flash                                        # Model identifier for the configured LLM provider
 ```
 
 ### 4. Database Setup (Neon PostgreSQL)
@@ -201,3 +204,14 @@ All demo accounts use the password: `demo1234`
 7. **Test Page Refreshes**:
    - While a request is pending, refresh the Resident page: the modal re-appears via REST `/api/resident/walkins/pending`.
    - Refresh the Guard page: the active request persists in the "Recent Walk-in Requests" table below.
+
+---
+
+## 🤖 In-App Help Assistant & Data Privacy
+
+SocietyHub includes a read-only in-app help assistant (`POST /api/chat`) powered by a server-side LLM (`LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`). When an authenticated user sends a question, the server attaches a short plain-text summary of **only that user's own recent activity** to help answer app usage and account-status questions:
+- **Residents**: your name, flat number, count and next 3 active visitor passes (visitor name and validity window), open complaints (title and status), active delivery auto-approval rules, last 5 flat visits (visitor name, purpose/company, status, and IST timestamp), and unread notice count.
+- **Guards**: your name, visitors currently inside count, pending walk-in count, today's visit count (IST), and unread notice count.
+- **Admins**: your name, live society stats (flats, residents, guards, visitors today, inside now, open complaints), and the 3 most recent complaints (title and status).
+
+These summaries are sent directly from the Express server to the configured external LLM provider over HTTPS. Phone numbers, email addresses, passwords, and authentication tokens are **never** included in the summary, the LLM key never leaves the server, and chat messages are kept only in browser memory for the active session without being logged or saved to the database.
